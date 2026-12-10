@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI4Industry 2026 — Offline Hybrid RAG (Port 9005)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #2c3a52;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #2563eb;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: 0.2px;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text);
+      font-family: var(--mono);
+    }
+    .pill.ready { border-color: var(--ok); color: #6ee7b7; }
+    .pill.loading { border-color: var(--warn); color: #fcd34d; }
+    .pill.error { border-color: var(--err); color: #fca5a5; }
+    main {
+      max-width: 1280px;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.02rem;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    label {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    textarea, input[type="text"], select {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: var(--sans);
+      font-size: 0.94rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    textarea:focus, input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+    textarea { resize: vertical; min-height: 92px; }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .btn-ghost {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-ghost:hover { background: #273549; border-color: var(--accent); }
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .opt-row {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+    .opt-tag {
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 14px;
+    }
+    .controls select { width: auto; min-width: 195px; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-2), #0284c7);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex: 1;
+      min-width: 150px;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:disabled { opacity: 0.55; cursor: wait; }
+    .answer-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(56, 189, 248, 0.10));
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      margin-bottom: 14px;
+    }
+    .answer-big {
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: #6ee7b7;
+      font-family: var(--mono);
+      line-height: 1.1;
+    }
+    .meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .tag {
+      font-size: 0.76rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .tag.neg { border-color: var(--warn); color: #fcd34d; }
+    .tag.calc { border-color: var(--accent); color: #7dd3fc; }
+    .section-title {
+      font-size: 0.83rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--accent);
+      margin: 14px 0 8px;
+      font-weight: 700;
+    }
+    .opt-card {
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      margin-bottom: 6px;
+      font-size: 0.88rem;
+    }
+    .opt-card.chosen {
+      border-color: var(--ok);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .code-box {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      color: #bae6fd;
+    }
+    .evidence-box {
+      background: #0f172a;
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.88rem;
+      color: #e2e8f0;
+    }
+    .chunk-item {
+      font-size: 0.8rem;
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(44, 58, 82, 0.55);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .chunk-item:last-child { border-bottom: none; }
+    .muted { color: var(--muted); }
+    .empty-state {
+      text-align: center;
+      padding: 46px 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .history-wrap {
+      grid-column: 1 / -1;
+    }
+    .hist-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .hist-item:hover { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>AI4Industry 2026 — Offline Hybrid RAG</h1>
+      <p>Giáo trình Mạng Truyền Thông Công Nghiệp (Hoàng Minh Sơn) • Vietnamese_Embedding_v2 + Reranker + Dual-Path Reasoning</p>
+    </div>
+    <div class="status-bar" id="statusBar">
+      <span class="pill loading" id="healthPill">Đang kiểm tra /health...</span>
+      <span class="pill" id="modelPill">LLM: —</span>
+      <span class="pill" id="gpuPill">GPU: —</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- CỘT TRÁI: NHẬP CÂU HỎI -->
+    <section class="card">
+      <h2>
+        <span>Nhập câu hỏi thi đấu</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn-ghost" onclick="autoSplitOptions()">Tự tách A/B/C/D</button>
+          <button type="button" class="btn-ghost" onclick="clearForm()">Xóa trắng</button>
+        </div>
+      </h2>
+
+      <div class="presets">
+        <button type="button" class="btn-ghost" onclick="loadPreset('slide5')">Mẫu 1: 10BASE-T (Slide 5)</button>
+        <button type="button" class="btn-ghost" onclick="loadPreset('asi')">Mẫu 2: Tính chu kỳ AS-i</button>
+        <button type="button" class="btn-ghost" onclick="loadPreset('neg')">Mẫu 3: Bẫy phủ định PROFIBUS</button>
+        <button type="button" class="btn-ghost" onclick="loadPreset('tf')">Mẫu 4: Đúng/Sai INTERBUS</button>
+      </div>
+
+      <label for="question">Nội dung câu hỏi (có thể dán nguyên đề kèm A/B/C/D rồi bấm "Tự tách A/B/C/D")</label>
+      <textarea id="question" placeholder="Ví dụ: Chuẩn 10BASE-T sử dụng loại cáp nào và chiều dài tối đa của mỗi đoạn cáp là bao nhiêu?"></textarea>
+
+      <div class="options-grid">
+        <div class="opt-row"><div class="opt-tag">A</div><input type="text" id="optA" placeholder="Phương án A (bỏ trống nếu là câu Đúng/Sai)" /></div>
+        <div class="opt-row"><div class="opt-tag">B</div><input type="text" id="optB" placeholder="Phương án B" /></div>
+        <div class="opt-row"><div class="opt-tag">C</div><input type="text" id="optC" placeholder="Phương án C" /></div>
+        <div class="opt-row"><div class="opt-tag">D</div><input type="text" id="optD" placeholder="Phương án D" /></div>
+      </div>
+
+      <div class="controls">
+        <select id="answerFormat">
+          <option value="auto">Định dạng: Tự nhận diện (Auto)</option>
+          <option value="single_choice">Trắc nghiệm 1 đáp án (A/B/C/D)</option>
+          <option value="multi_select">Chọn nhiều đáp án (Multi-Select)</option>
+          <option value="true_false">Đúng / Sai (True/False)</option>
+        </select>
+        <button type="button" class="btn-primary" id="submitBtn" onclick="submitQuestion()">
+          Trả lời ngay (Ctrl + Enter)
+        </button>
+      </div>
+    </section>
+
+    <!-- CỘT PHẢI: KẾT QUẢ & BẰNG CHỨNG -->
+    <section class="card" id="resultPanel">
+      <h2>Kết quả suy luận & Bằng chứng sách</h2>
+      <div class="empty-state" id="resultBody">
+        Nhập câu hỏi hoặc bấm 1 nút <strong>Mẫu</strong> bên trái để kiểm tra hệ thống RAG.
+      </div>
+    </section>
+
+    <!-- LỊCH SỬ PHIÊN -->
+    <section class="card history-wrap" id="historyCard" style="display:none;">
+      <h2>Lịch sử câu hỏi trong phiên</h2>
+      <div id="historyList"></div>
+    </section>
+  </main>
+
+  <script>
+    const PRESETS = {
+      slide5: {
+        question: "Chuẩn 10BASE-T sử dụng loại cáp nào và chiều dài tối đa của mỗi đoạn cáp là bao nhiêu?",
+        A: "Cáp đồng trục mỏng, 185 m",
+        B: "Cáp xoắn cặp, 100 m",
+        C: "Cáp quang, 2000 m",
+        D: "Cáp đồng trục dày, 500 m",
+        format: "single_choice"
+      },
+      asi: {
+        question: "Trong mạng AS-i có 31 trạm tớ (mỗi chu kỳ có thêm 2 bức điện thông báo tham số, mỗi trao đổi dài 25 bit với thời gian bit 6 µs). Nếu trong một chu kỳ xảy ra 10 bức điện lỗi phải gửi lại, thời gian chu kỳ bus AS-i bằng bao nhiêu?",
+        A: "4,95 ms",
+        B: "5,10 ms",
+        C: "6,45 ms",
+        D: "7,50 ms",
+        format: "single_choice"
+      },
+      neg: {
+        question: "Phát biểu nào sau đây là KHÔNG đúng về hệ thống bus trường PROFIBUS-DP?",
+        A: "Sử dụng kỹ thuật truyền dẫn RS-485 hoặc cáp quang",
+        B: "Hỗ trợ tốc độ truyền tối đa lên tới 12 Mbit/s",
+        C: "Sử dụng cơ chế truy nhập đường truyền CSMA/CD giống mạng Ethernet truyền thống",
+        D: "Kết hợp nguyên lý Master/Slave và chuyển thẻ bài (Token Passing) giữa các trạm chủ",
+        format: "single_choice"
+      },
+      tf: {
+        question: "Nhận định sau Đúng hay Sai: Mạng INTERBUS có cấu trúc mạch vòng (ring) khép kín hoạt động theo nguyên lý thanh ghi dịch chuyển (shift register) nối tiếp qua tất cả các trạm tham gia.",
+        A: "", B: "", C: "", D: "",
+        format: "true_false"
+      }
+    };
+
+    const historyItems = [];
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function loadPreset(key) {
+      const p = PRESETS[key];
+      document.getElementById("question").value = p.question;
+      document.getElementById("optA").value = p.A;
+      document.getElementById("optB").value = p.B;
+      document.getElementById("optC").value = p.C;
+      document.getElementById("optD").value = p.D;
+      document.getElementById("answerFormat").value = p.format;
+    }
+
+    function clearForm() {
+      ["question", "optA", "optB", "optC", "optD"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("answerFormat").value = "auto";
+    }
+
+    function autoSplitOptions() {
+      const raw = document.getElementById("question").value;
+      const rx = /(?:^|\n)\s*([A-D])[\.\)\:]\s+([^\n]+)/g;
+      const found = {};
+      let firstIdx = raw.length;
+      let m;
+      while ((m = rx.exec(raw)) !== null) {
+        if (m.index < firstIdx) firstIdx = m.index;
+        found[m[1]] = m[2].trim();
+      }
+      if (Object.keys(found).length >= 2) {
+        document.getElementById("question").value = raw.slice(0, firstIdx).trim();
+        ["A", "B", "C", "D"].forEach(k => {
+          if (found[k]) document.getElementById("opt" + k).value = found[k];
+        });
+      }
+    }
+
+    async function pollHealth() {
+      const hp = document.getElementById("healthPill");
+      const mp = document.getElementById("modelPill");
+      const gp = document.getElementById("gpuPill");
+      try {
+        const res = await fetch("./health");
+        const data = await res.json();
+        if (data.status === "ready") {
+          hp.className = "pill ready";
+          hp.textContent = `READY • ${data.index_chunks} chunks`;
+          mp.textContent = `LLM: ${data.llm.model_name} (${data.llm.active_precision})`;
+          gp.textContent = `GPU: ${data.llm.gpu_name} (${data.llm.gpu_vram_total_gb} GB)`;
+        } else if (data.status === "loading") {
+          hp.className = "pill loading";
+          hp.textContent = `Đang nạp model (${data.uptime_s}s)...`;
+          setTimeout(pollHealth, 3000);
+        } else {
+          hp.className = "pill error";
+          hp.textContent = `ERROR: ${data.error || "Unknown"}`;
+        }
+      } catch (e) {
+        hp.className = "pill error";
+        hp.textContent = "Mất kết nối /health";
+        setTimeout(pollHealth, 4000);
+      }
+    }
+
+    function renderResult(data) {
+      const chosenSet = new Set(
+        Array.isArray(data.final_answer) ? data.final_answer.map(x => String(x).toUpperCase()) : [String(data.final_answer).toUpperCase()]
+      );
+      const ansDisplay = Array.isArray(data.final_answer) ? data.final_answer.join(", ") : String(data.final_answer);
+      const t = data.timings_ms || {};
+      const totalSec = ((t.total_e2e_ms || 0) / 1000).toFixed(2);
+
+      let optHtml = "";
+      const oa = data.option_analysis || {};
+      for (const [k, v] of Object.entries(oa)) {
+        const isChosen = chosenSet.has(String(k).toUpperCase());
+        optHtml += `<div class="opt-card ${isChosen ? "chosen" : ""}"><strong>${esc(k)}:</strong> ${esc(v)}</div>`;
+      }
+
+      let pyHtml = "";
+      if (data.python_code) {
+        pyHtml = `
+          <div class="section-title">Python Sandbox (Path B — Tính toán chính xác)</div>
+          <div class="code-box">${esc(data.python_code)}</div>
+          <div class="code-box" style="margin-top:6px; color:#6ee7b7;">${esc(data.python_output || "")}</div>
+        `;
+      }
+
+      let chunksHtml = (data.top_children || []).slice(0, 5).map(c => `
+        <div class="chunk-item">
+          <span><strong>${esc(c.chunk_id)}</strong> • ${esc(c.section_path)}</span>
+          <span class="muted" style="white-space:nowrap;">tr.${esc((c.book_pages || []).join(","))} | ${c.score}</span>
+        </div>
+      `).join("");
+
+      document.getElementById("resultBody").innerHTML = `
+        <div class="answer-hero">
+          <div>
+            <div class="muted" style="font-size:0.78rem; text-transform:uppercase;">Đáp án chốt</div>
+            <div class="answer-big">${esc(ansDisplay)}</div>
+            <div class="meta-tags">
+              <span class="tag ${data.reasoning_mode === "CALCULATION" ? "calc" : ""}">${esc(data.reasoning_mode)}</span>
+              <span class="tag">${esc(data.answer_format)}</span>
+              ${data.is_negated ? '<span class="tag neg">PHỦ ĐỊNH</span>' : ""}
+              <span class="tag">Conf: ${Math.round((data.confidence || 0) * 100)}%</span>
+            </div>
+          </div>
+          <div style="text-align:right; font-family:var(--mono); font-size:0.8rem;">
+            <div style="font-size:1.15rem; font-weight:700; color:#7dd3fc;">${totalSec}s</div>
+            <div class="muted">Ret: ${Math.round(t.total_retrieval_ms || 0)}ms</div>
+            <div class="muted">LLM: ${Math.round(t.llm_ms || 0)}ms</div>
+            ${t.python_sandbox_ms ? `<div class="muted">Py: ${Math.round(t.python_sandbox_ms)}ms</div>` : ""}
+          </div>
+        </div>
+
+        <div class="section-title">Bằng chứng sách giáo khoa (Trang: ${esc((data.retrieved_pages || []).slice(0, 8).join(", "))})</div>
+        <div class="evidence-box">${esc(data.evidence || "(Không có trích dẫn)")}</div>
+
+        ${pyHtml}
+
+        <div class="section-title">Phân tích từng phương án</div>
+        ${optHtml || '<div class="muted">Không có phân tích chi tiết.</div>'}
+
+        <div class="section-title">Top đoạn truy xuất (Vietnamese_Embedding_v2 + Reranker)</div>
+        <div style="background:#0f172a; border:1px solid var(--border); border-radius:8px; padding:4px 8px;">
+          ${chunksHtml}
+        </div>
+      `;
+    }
+
+    function addHistory(req, data) {
+      historyItems.unshift({ req, data, ts: new Date().toLocaleTimeString("vi-VN") });
+      if (historyItems.length > 15) historyItems.pop();
+      const card = document.getElementById("historyCard");
+      const list = document.getElementById("historyList");
+      card.style.display = "block";
+      list.innerHTML = historyItems.map((it, idx) => {
+        const ans = Array.isArray(it.data.final_answer) ? it.data.final_answer.join(",") : it.data.final_answer;
+        const sec = (((it.data.timings_ms || {}).total_e2e_ms || 0) / 1000).toFixed(1);
+        return `
+          <div class="hist-item" onclick="renderResult(historyItems[${idx}].data)">
+            <span><strong>[${esc(ans)}]</strong> ${esc(it.req.question.slice(0, 110))}${it.req.question.length > 110 ? "..." : ""}</span>
+            <span class="muted" style="white-space:nowrap; font-family:var(--mono);">${sec}s • ${esc(it.ts)}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function parseJsonSafe(res) {
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        const preview = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140);
+        throw new Error(`HTTP ${res.status} (Proxy trả về HTML thay vì JSON): ${preview}`);
+      }
+    }
+
+    async function submitQuestion() {
+      const q = document.getElementById("question").value.trim();
+      if (!q) return alert("Vui lòng nhập câu hỏi!");
+
+      const opts = {};
+      for (const k of ["A", "B", "C", "D"]) {
+        const v = document.getElementById("opt" + k).value.trim();
+        if (v) opts[k] = v;
+      }
+      const payload = {
+        question: q,
+        options: Object.keys(opts).length ? opts : null,
+        answer_format: document.getElementById("answerFormat").value
+      };
+
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "Đang truy xuất & suy luận...";
+      document.getElementById("resultBody").innerHTML = '<div class="empty-state">Đang gửi yêu cầu tới GPU...</div>';
+
+      try {
+        // Dùng /api/jobs (async polling) để không bao giờ bị lỗi 504 Gateway Timeout qua proxy (Pinggy / Nginx / Cloudflare)
+        const createRes = await fetch("./api/jobs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Pinggy-No-Screen": "true" },
+          body: JSON.stringify(payload)
+        });
+        const jobInit = await parseJsonSafe(createRes);
+        if (!createRes.ok) throw new Error(jobInit.detail || `HTTP ${createRes.status}`);
+
+        const jobId = jobInit.job_id;
+        let data = null;
+        while (true) {
+          await new Promise(r => setTimeout(r, 1200));
+          const pollRes = await fetch(`./api/jobs/${jobId}`, {
+            headers: { "X-Pinggy-No-Screen": "true" }
+          });
+          const job = await parseJsonSafe(pollRes);
+          if (!pollRes.ok) throw new Error(job.detail || `HTTP ${pollRes.status}`);
+          if (job.status === "done") {
+            data = job.result;
+            break;
+          }
+          if (job.status === "error") {
+            throw new Error(job.error || "Lỗi xử lý trên server");
+          }
+          const stLabel = job.status === "queued" ? "Đang xếp hàng GPU" : "Đang truy xuất & suy luận LLM";
+          document.getElementById("resultBody").innerHTML = `<div class="empty-state">${stLabel}... (${job.elapsed_s}s)</div>`;
+        }
+        renderResult(data);
+        addHistory(payload, data);
+      } catch (err) {
+        document.getElementById("resultBody").innerHTML = `<div class="empty-state" style="color:#fca5a5;">Lỗi: ${esc(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Trả lời ngay (Ctrl + Enter)";
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        submitQuestion();
+      }
+    });
+
+    pollHealth();
+  </script>
+</body>
+</html>

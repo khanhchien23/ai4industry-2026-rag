@@ -1,0 +1,38 @@
+# AI4Industry 2026 — File docker-compose.yml nộp BTC (Port 9005)
+# Image đã build sẵn trên Docker Hub: khanhchien/ai4industry-rag:v1
+# BTC chỉ cần chạy duy nhất lệnh:
+#     docker-compose up -d
+# Sau đó trỏ domain tạm vào port 9005 -> mở ngay Web UI & API (/api/ask, /health).
+
+services:
+  ai4industry-rag:
+    image: khanhchien/ai4industry-rag:v1
+    container_name: ai4industry-rag-9005
+    restart: unless-stopped
+    ipc: host
+    ports:
+      - "9005:9005"
+    environment:
+      - RAG_CONFIG_PATH=configs/rag_docker_qwen35.yaml
+      - HF_HOME=/cache/huggingface
+      - HF_HUB_DISABLE_XET=1
+      # Đặt HF_HUB_OFFLINE=1 khi thi đấu hoàn toàn offline (sau khi đã tải cache model lần đầu)
+      - HF_HUB_OFFLINE=0
+    volumes:
+      - hf_cache:/cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9005/health | grep -q '\"ready\"' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+      start_period: 60s
+
+volumes:
+  hf_cache:

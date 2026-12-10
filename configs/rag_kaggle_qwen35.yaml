@@ -1,0 +1,54 @@
+# Cấu hình sẵn sàng cho Kaggle GPU (T4 16GB / P100 16GB / T4x2) & Thi đấu Offline
+# Chạy Qwen/Qwen3.5-4B ở chế độ NO-THINKING (enable_thinking=False) — tổng tham số ~4.0B + 1.1B = 5.1B <= 7B!
+
+paths:
+  preprocessed_dir: "data/preprocessed"
+  chunked_dir: "data/chunked"
+  indices_dir: "indices"
+
+embedding:
+  model_name: "AITeamVN/Vietnamese_Embedding_v2"
+  max_seq_length: 2048
+  build_device: "cuda"
+  query_device: "cuda"
+  batch_size: 32
+  local_files_only: false  # Đặt true khi đóng gói Docker --network none
+
+reranker:
+  enabled: true
+  model_name: "AITeamVN/Vietnamese_Reranker"
+  max_length: 1024
+  device: "cuda"
+  use_fp16: true
+  batch_size: 16
+  local_files_only: false  # Đặt true khi đóng gói Docker --network none
+
+retrieval:
+  dense_top_k: 25
+  bm25_top_k: 25
+  option_probe_top_k: 5
+  rrf_k: 60
+  rrf_weight_dense: 1.0
+  rrf_weight_bm25: 1.0
+  formula_boost: 0.35
+  rerank_candidates: 25
+  final_top_children: 6
+  max_context_tokens: 3400
+  large_table_parent_threshold: 900
+
+llm:
+  backend: "hf_local"
+  model_name: "Qwen/Qwen3.5-4B"
+  dtype: "bfloat16"       # Tự động fallback sang float16 trên T4/P100 không hỗ trợ bf16
+  load_in_4bit: false     # Trên T4 16GB có thể chạy fp16/bf16 (~8.5GB VRAM) hoặc bật true (~3GB VRAM)
+  temperature: 0.0
+  max_new_tokens: 512
+  enable_thinking: false  # QUAN TRỌNG: Tắt thinking cho tốc độ nhanh & JSON sạch
+  local_files_only: false # Đặt true khi chạy offline
+  timeout_seconds: 60
+
+reasoning:
+  enable_python_sandbox: true
+  python_timeout_seconds: 2.0
+  enable_self_consistency_on_low_conf: true
+  hard_watchdog_seconds: 75

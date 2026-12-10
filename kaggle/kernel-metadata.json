@@ -1,0 +1,23 @@
+{
+    "id":  "khnhchin/ai4industry-2026-eval-qwen3-5-4b-no-thinking",
+    "title":  "AI4Industry 2026 Eval Qwen3.5-4B No-Thinking",
+    "code_file":  "kaggle_eval_qwen35.py",
+    "language":  "python",
+    "kernel_type":  "script",
+    "is_private":  "true",
+    "enable_gpu":  "true",
+    "enable_tpu":  "false",
+    "enable_internet":  "true",
+    "dataset_sources":  [
+                            "khnhchin/ai4industry-rag-kit"
+                        ],
+    "competition_sources":  [
+
+                            ],
+    "kernel_sources":  [
+
+                       ],
+    "model_sources":  [
+
+                      ]
+}

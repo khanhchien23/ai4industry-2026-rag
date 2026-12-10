@@ -1,0 +1,78 @@
+{
+  "input_files": 271,
+  "main_content_pages": 254,
+  "book_clean_chars": 536535,
+  "book_clean_words": 116370,
+  "est_total_tokens": 157099,
+  "merged_sentences_across_pages": 97,
+  "merged_table_4_4_p164_p165": true,
+  "footnotes_inlined": 11,
+  "h4_subheadings_upgraded": 149,
+  "table_captions_standardized": 22,
+  "corrections_total": 42,
+  "corrections_group_a_typo_applied": 26,
+  "corrections_group_b_substantive_notes": 16,
+  "references_blocks_extracted": 13,
+  "glossary_terms_parsed": 115,
+  "heading_distribution": {
+    "H1": 5,
+    "H2": 32,
+    "H3": 122,
+    "H4": 149
+  },
+  "section_token_stats_after_h4": {
+    "total_leaf_sections": 288,
+    "max_tokens": 2022,
+    "median_tokens": 410,
+    "over_1200_tokens": 25,
+    "top_10_largest": [
+      {
+        "tokens": 2022,
+        "heading": "### 2.5.1 Đặt vấn đề"
+      },
+      {
+        "tokens": 1910,
+        "heading": "### 4.3.5 Dịch vụ thông báo"
+      },
+      {
+        "tokens": 1833,
+        "heading": "### 3.1.3 Cáp quang"
+      },
+      {
+        "tokens": 1831,
+        "heading": "### 2.3.2 Cấu trúc mạch vòng (tích cực)"
+      },
+      {
+        "tokens": 1730,
+        "heading": "### 3.2.1 Cấu trúc giao diện mạng"
+      },
+      {
+        "tokens": 1674,
+        "heading": "### 2.4.4 Kiến trúc giao thức OSI"
+      },
+      {
+        "tokens": 1633,
+        "heading": "### 2.4.6 Chuẩn MMS"
+      },
+      {
+        "tokens": 1597,
+        "heading": "### 4.8.2 Cấu trúc mạng và kỹ thuật truyền dẫn"
+      },
+      {
+        "tokens": 1539,
+        "heading": "### 2.6.3 Bit chẵn lẻ 2 chiều"
+      },
+      {
+        "tokens": 1525,
+        "heading": "### 2.5.2 Chủ/tớ (Master/Slave)"
+      }
+    ]
+  },
+  "quality_assertions": {
+    "remaining_dinh_chinh_tags": 0,
+    "remaining_html_tags_br_u": 0,
+    "remaining_old_latex_delimiters": 0,
+    "remaining_dot_bullets": 0,
+    "all_clean": true
+  }
+}

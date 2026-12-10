@@ -1,0 +1,1320 @@
+{
+  "entity_to_card": {
+    "rs-232": "CCARD_RS232",
+    "rs232": "CCARD_RS232",
+    "eia/tia-232": "CCARD_RS232",
+    "db-9": "CCARD_RS232",
+    "db-25": "CCARD_RS232",
+    "rs-422": "CCARD_RS422",
+    "rs422": "CCARD_RS422",
+    "eia/tia-422": "CCARD_RS422",
+    "rs-485": "CCARD_RS485",
+    "rs485": "CCARD_RS485",
+    "eia/tia-485": "CCARD_RS485",
+    "rs-485is": "CCARD_RS485",
+    "mbp": "CCARD_MBP",
+    "iec 1158-2": "CCARD_MBP",
+    "iec 61158-2": "CCARD_MBP",
+    "fisco": "CCARD_MBP",
+    "profibus": "CCARD_PROFIBUS",
+    "profibus-dp": "CCARD_PROFIBUS",
+    "profibus-pa": "CCARD_PROFIBUS",
+    "profibus-fms": "CCARD_PROFIBUS",
+    "fdl": "CCARD_PROFIBUS",
+    "can": "CCARD_CAN",
+    "canopen": "CCARD_CAN",
+    "sds": "CCARD_CAN",
+    "iso 11898": "CCARD_CAN",
+    "devicenet": "CCARD_DEVICENET",
+    "odva": "CCARD_DEVICENET",
+    "iec 62026-3": "CCARD_DEVICENET",
+    "modbus": "CCARD_MODBUS",
+    "modbus plus": "CCARD_MODBUS",
+    "modbus rtu": "CCARD_MODBUS",
+    "modbus ascii": "CCARD_MODBUS",
+    "interbus": "CCARD_INTERBUS",
+    "interbus-s": "CCARD_INTERBUS",
+    "interbus-loop": "CCARD_INTERBUS",
+    "as-i": "CCARD_ASI",
+    "as-interface": "CCARD_ASI",
+    "apm": "CCARD_ASI",
+    "foundation fieldbus": "CCARD_FF_H1",
+    "fieldbus foundation": "CCARD_FF_H1",
+    "ff h1": "CCARD_FF_H1",
+    "las": "CCARD_FF_H1",
+    "ethernet": "CCARD_ETHERNET",
+    "fast ethernet": "CCARD_ETHERNET",
+    "hse": "CCARD_ETHERNET",
+    "high speed ethernet": "CCARD_ETHERNET",
+    "industrial ethernet": "CCARD_ETHERNET",
+    "10base5": "CCARD_ETHERNET",
+    "10base2": "CCARD_ETHERNET",
+    "10base-t": "CCARD_ETHERNET",
+    "10base-f": "CCARD_ETHERNET",
+    "100base-tx": "CCARD_ETHERNET",
+    "100base-t4": "CCARD_ETHERNET",
+    "100base-fx": "CCARD_ETHERNET",
+    "ieee 802.3": "CCARD_ETHERNET"
+  },
+  "alias_to_expansion": {
+    "cáp xoắn cặp": [
+      "đôi dây xoắn",
+      "Twisted Pair",
+      "STP",
+      "UTP",
+      "Đôi dây xoắn"
+    ],
+    "xoắn cặp": [
+      "đôi dây xoắn",
+      "Twisted Pair"
+    ],
+    "cáp đồng trục": [
+      "coaxial",
+      "10BASE5",
+      "10BASE2"
+    ],
+    "chủ tớ": [
+      "chủ/tớ",
+      "Master/Slave",
+      "hỏi tuần tự",
+      "polling"
+    ],
+    "master/slave": [
+      "chủ/tớ",
+      "hỏi tuần tự",
+      "polling"
+    ],
+    "nhồi bit": [
+      "Bit Stuffing"
+    ],
+    "bit stuffing": [
+      "nhồi bit"
+    ],
+    "cấp nguồn trên đường truyền": [
+      "đồng tải nguồn",
+      "Bus-Powered",
+      "MBP"
+    ],
+    "đồng tải nguồn": [
+      "Bus-Powered",
+      "MBP",
+      "Manchester",
+      "AS-i"
+    ],
+    "write multiple registers": [
+      "Preset Multiple Registers",
+      "mã hàm 16"
+    ],
+    "write single register": [
+      "Preset Single Register",
+      "mã hàm 06"
+    ],
+    "write single coil": [
+      "Force Single Coil",
+      "mã hàm 05"
+    ],
+    "write multiple coils": [
+      "Force Multiple Coils",
+      "mã hàm 15"
+    ],
+    "read coils": [
+      "Read Coil Status",
+      "mã hàm 01"
+    ],
+    "read discrete inputs": [
+      "Read Input Status",
+      "mã hàm 02"
+    ],
+    "bộ chuyển mạch": [
+      "switch",
+      "phân vùng xung đột"
+    ],
+    "switch": [
+      "bộ chuyển mạch",
+      "phân vùng xung đột"
+    ],
+    "hub": [
+      "bộ chia"
+    ],
+    "repeater": [
+      "bộ lặp"
+    ],
+    "bridge": [
+      "cầu nối"
+    ],
+    "đường thẳng": [
+      "cấu trúc bus",
+      "daisy-chain",
+      "trunk-line"
+    ],
+    "hình sao": [
+      "star",
+      "10BASE-T",
+      "hub",
+      "switch",
+      "Cấu trúc hình sao"
+    ],
+    "mạch vòng": [
+      "ring",
+      "INTERBUS",
+      "Token Ring",
+      "FDDI",
+      "Cấu trúc mạch vòng"
+    ],
+    "alternate flanks pulse": [
+      "AFP"
+    ],
+    "afp": [
+      "Alternate Flanks Pulse"
+    ],
+    "actuator sensor interface": [
+      "AS-I"
+    ],
+    "as-i": [
+      "Actuator Sensor Interface"
+    ],
+    "american wire gauge": [
+      "AWG"
+    ],
+    "awg": [
+      "American Wire Gauge"
+    ],
+    "controller area network": [
+      "CAN"
+    ],
+    "can": [
+      "Controller Area Network"
+    ],
+    "cấu trúc đường thẳng": [
+      "Cấu trúc bus"
+    ],
+    "bus topology": [
+      "Cấu trúc bus"
+    ],
+    "daisy-chain": [
+      "Cấu trúc bus"
+    ],
+    "trunk-line/drop-line": [
+      "Cấu trúc bus"
+    ],
+    "star topology": [
+      "Cấu trúc hình sao"
+    ],
+    "ring topology": [
+      "Cấu trúc mạch vòng"
+    ],
+    "token ring": [
+      "Cấu trúc mạch vòng"
+    ],
+    "cyclic redundancy check": [
+      "CRC"
+    ],
+    "crc": [
+      "Cyclic Redundancy Check"
+    ],
+    "carrier sense multiple access with collision avoidance": [
+      "CSMA/CA"
+    ],
+    "csma/ca": [
+      "Carrier Sense Multiple Access with Collision Avoidance"
+    ],
+    "carrier sense multiple access with collision detection": [
+      "CSMA/CD"
+    ],
+    "csma/cd": [
+      "Carrier Sense Multiple Access with Collision Detection"
+    ],
+    "data communication equipment": [
+      "DCE"
+    ],
+    "dce": [
+      "Data Communication Equipment"
+    ],
+    "domain name service": [
+      "DNS"
+    ],
+    "dns": [
+      "Domain Name Service"
+    ],
+    "data terminal equipment": [
+      "DTE"
+    ],
+    "dte": [
+      "Data Terminal Equipment"
+    ],
+    "twisted pair": [
+      "Đôi dây xoắn"
+    ],
+    "đôi dây xoắn": [
+      "Twisted Pair"
+    ],
+    "cáp đôi dây xoắn": [
+      "Đôi dây xoắn"
+    ],
+    "stp": [
+      "Đôi dây xoắn",
+      "Shielded Twisted Pair"
+    ],
+    "utp": [
+      "Đôi dây xoắn",
+      "Unshielded Twisted Pair"
+    ],
+    "bus-powered": [
+      "Đồng tải nguồn"
+    ],
+    "cấp nguồn trên đường bus": [
+      "Đồng tải nguồn"
+    ],
+    "mbp": [
+      "Đồng tải nguồn"
+    ],
+    "fibre distributed data interface": [
+      "FDDI"
+    ],
+    "fddi": [
+      "Fibre Distributed Data Interface"
+    ],
+    "fieldbus data link": [
+      "FDL"
+    ],
+    "fdl": [
+      "Fieldbus Data Link"
+    ],
+    "fieldbus message specification": [
+      "FMS"
+    ],
+    "fms": [
+      "Fieldbus Message Specification"
+    ],
+    "frequency shift keying": [
+      "FSK"
+    ],
+    "fsk": [
+      "Frequency Shift Keying"
+    ],
+    "file transfer protocol": [
+      "FTP"
+    ],
+    "ftp": [
+      "File Transfer Protocol"
+    ],
+    "high level data-link control": [
+      "HDLC"
+    ],
+    "hdlc": [
+      "High Level Data-link Control"
+    ],
+    "point-to-point": [
+      "Liên kết điểm-điểm"
+    ],
+    "liên kết điểm-điểm": [
+      "point-to-point"
+    ],
+    "multi-drop": [
+      "Liên kết điểm-nhiều điểm"
+    ],
+    "liên kết điểm-nhiều điểm": [
+      "multi-drop"
+    ],
+    "multipoint": [
+      "Liên kết nhiều điểm"
+    ],
+    "liên kết nhiều điểm": [
+      "multipoint"
+    ],
+    "logical link control": [
+      "LLC"
+    ],
+    "llc": [
+      "Logical Link Control"
+    ],
+    "medium access control": [
+      "MAC"
+    ],
+    "mac": [
+      "Medium Access Control"
+    ],
+    "manufacturing automation protocol": [
+      "MAP"
+    ],
+    "map": [
+      "Manufacturing Automation Protocol"
+    ],
+    "manufacturing message specification": [
+      "MMS"
+    ],
+    "mms": [
+      "Manufacturing Message Specification"
+    ],
+    "read coils (01)": [
+      "Modbus",
+      "Modbus Plus"
+    ],
+    "read discrete inputs (02)": [
+      "Modbus",
+      "Modbus Plus"
+    ],
+    "read holding registers (03)": [
+      "Modbus",
+      "Modbus Plus"
+    ],
+    "read input registers (04)": [
+      "Modbus",
+      "Modbus Plus"
+    ],
+    "write single coil (05)": [
+      "Modbus",
+      "Modbus Plus"
+    ],
+    "write single register (06)": [
+      "Modbus",
+      "Modbus Plus"
+    ],
+    "write multiple coils (15)": [
+      "Modbus",
+      "Modbus Plus"
+    ],
+    "write multiple registers (16)": [
+      "Modbus",
+      "Modbus Plus"
+    ],
+    "preset multiple registers": [
+      "Modbus",
+      "Modbus Plus"
+    ],
+    "force multiple coils": [
+      "Modbus",
+      "Modbus Plus"
+    ],
+    "manufacturing periodic/aperiodic services": [
+      "MPS"
+    ],
+    "mps": [
+      "Manufacturing Periodic/aperiodic Services"
+    ],
+    "mean time between failures": [
+      "MTBF"
+    ],
+    "mtbf": [
+      "Mean Time Between Failures"
+    ],
+    "non-return to zero": [
+      "NRZ"
+    ],
+    "nrz": [
+      "Non-Return To Zero"
+    ],
+    "ole for process control": [
+      "OPC"
+    ],
+    "opc": [
+      "OLE for Process Control"
+    ],
+    "open platform communications": [
+      "OPC"
+    ],
+    "opc classic": [
+      "OPC"
+    ],
+    "dcom": [
+      "OPC"
+    ],
+    "open system interconnection": [
+      "OSI"
+    ],
+    "osi": [
+      "Open System Interconnection"
+    ],
+    "peripheral message specification": [
+      "PMS"
+    ],
+    "pms": [
+      "Peripheral Message Specification"
+    ],
+    "hỏi tuần tự": [
+      "Polling"
+    ],
+    "polling": [
+      "hỏi tuần tự"
+    ],
+    "profibus": [
+      "Process Field Bus"
+    ],
+    "process field bus": [
+      "PROFIBUS"
+    ],
+    "giao thức": [
+      "Protocol"
+    ],
+    "protocol": [
+      "giao thức"
+    ],
+    "remote access control": [
+      "RAC"
+    ],
+    "rac": [
+      "Remote Access Control"
+    ],
+    "return to zero": [
+      "RZ"
+    ],
+    "rz": [
+      "Return to Zero"
+    ],
+    "simple mail transfer protocol": [
+      "SMTP"
+    ],
+    "smtp": [
+      "Simple Mail Transfer Protocol"
+    ],
+    "simple network management protocol": [
+      "SNMP"
+    ],
+    "snmp": [
+      "Simple Network Management Protocol"
+    ],
+    "shielded twisted pair": [
+      "STP"
+    ],
+    "transmission control protocol/internet protocol": [
+      "TCP/IP"
+    ],
+    "tcp/ip": [
+      "Transmission Control Protocol/Internet Protocol"
+    ],
+    "time division multiple access": [
+      "TDMA"
+    ],
+    "tdma": [
+      "Time Division Multiple Access"
+    ],
+    "half-duplex": [
+      "Truyền hai chiều gián đoạn"
+    ],
+    "truyền hai chiều gián đoạn": [
+      "half-duplex"
+    ],
+    "duplex": [
+      "Truyền hai chiều toàn phần"
+    ],
+    "truyền hai chiều toàn phần": [
+      "duplex"
+    ],
+    "simplex": [
+      "Truyền một chiều"
+    ],
+    "truyền một chiều": [
+      "simplex"
+    ],
+    "universal asynchronous receiver/transmitter": [
+      "UART"
+    ],
+    "uart": [
+      "Universal Asynchronous Receiver/Transmitter"
+    ],
+    "user datagram protocol": [
+      "UDP"
+    ],
+    "udp": [
+      "User Datagram Protocol"
+    ],
+    "unshielded twisted pair": [
+      "UTP"
+    ]
+  },
+  "chunk_id_to_idx": {
+    "C0001_nar": 0,
+    "C0002_nar": 1,
+    "C0003_nar": 2,
+    "C0004_nar": 3,
+    "C0005_nar": 4,
+    "C0006_nar": 5,
+    "C0007_fig": 6,
+    "C0008_nar": 7,
+    "C0009_nar": 8,
+    "C0010_nar": 9,
+    "C0011_nar": 10,
+    "C0012_nar": 11,
+    "C0013_fig": 12,
+    "C0014_nar": 13,
+    "C0015_nar": 14,
+    "C0016_nar": 15,
+    "C0017_nar": 16,
+    "C0018_nar": 17,
+    "C0019_nar": 18,
+    "C0020_nar": 19,
+    "C0021_nar": 20,
+    "C0022_nar": 21,
+    "C0023_nar": 22,
+    "C0024_nar": 23,
+    "C0025_nar": 24,
+    "C0026_nar": 25,
+    "C0027_nar": 26,
+    "C0028_nar": 27,
+    "C0029_nar": 28,
+    "C0030_nar": 29,
+    "C0031_nar": 30,
+    "C0032_fig": 31,
+    "C0033_nar": 32,
+    "C0034_nar": 33,
+    "C0035_nar": 34,
+    "C0036_nar": 35,
+    "C0037_nar": 36,
+    "C0038_nar": 37,
+    "C0039_nar": 38,
+    "C0040_fig": 39,
+    "C0041_nar": 40,
+    "C0042_nar": 41,
+    "C0043_nar": 42,
+    "C0044_nar": 43,
+    "C0045_nar": 44,
+    "C0046_fig": 45,
+    "C0047_nar": 46,
+    "C0048_fig": 47,
+    "C0049_nar": 48,
+    "C0050_nar": 49,
+    "C0051_nar": 50,
+    "C0052_nar": 51,
+    "C0053_for": 52,
+    "C0054_nar": 53,
+    "C0055_for": 54,
+    "C0056_nar": 55,
+    "C0057_for": 56,
+    "C0058_for": 57,
+    "C0059_nar": 58,
+    "C0060_nar": 59,
+    "C0061_nar": 60,
+    "C0062_nar": 61,
+    "C0063_nar": 62,
+    "C0064_nar": 63,
+    "C0065_nar": 64,
+    "C0066_fig": 65,
+    "C0067_nar": 66,
+    "C0068_fig": 67,
+    "C0069_nar": 68,
+    "C0070_nar": 69,
+    "C0071_nar": 70,
+    "C0072_fig": 71,
+    "C0073_nar": 72,
+    "C0074_nar": 73,
+    "C0075_nar": 74,
+    "C0076_nar": 75,
+    "C0077_nar": 76,
+    "C0078_nar": 77,
+    "C0079_nar": 78,
+    "C0080_nar": 79,
+    "C0081_nar": 80,
+    "C0082_nar": 81,
+    "C0083_nar": 82,
+    "C0084_nar": 83,
+    "C0085_nar": 84,
+    "C0086_fig": 85,
+    "C0087_nar": 86,
+    "C0088_nar": 87,
+    "C0089_nar": 88,
+    "C0090_fig": 89,
+    "C0091_nar": 90,
+    "C0092_nar": 91,
+    "C0093_nar": 92,
+    "C0094_fig": 93,
+    "C0095_nar": 94,
+    "C0096_fig": 95,
+    "C0097_nar": 96,
+    "C0098_nar": 97,
+    "C0099_fig": 98,
+    "C0100_nar": 99,
+    "C0101_fig": 100,
+    "C0102_nar": 101,
+    "C0103_nar": 102,
+    "C0104_nar": 103,
+    "C0105_nar": 104,
+    "C0106_nar": 105,
+    "C0107_fig": 106,
+    "C0108_nar": 107,
+    "C0109_nar": 108,
+    "C0110_nar": 109,
+    "C0111_nar": 110,
+    "C0112_fig": 111,
+    "C0113_nar": 112,
+    "C0114_tbl": 113,
+    "C0115_nar": 114,
+    "C0116_nar": 115,
+    "C0117_tbl": 116,
+    "C0118_nar": 117,
+    "C0119_nar": 118,
+    "C0120_nar": 119,
+    "C0121_nar": 120,
+    "C0122_fig": 121,
+    "C0123_nar": 122,
+    "C0124_nar": 123,
+    "C0125_nar": 124,
+    "C0126_nar": 125,
+    "C0127_nar": 126,
+    "C0128_fig": 127,
+    "C0129_nar": 128,
+    "C0130_nar": 129,
+    "C0131_nar": 130,
+    "C0132_nar": 131,
+    "C0133_nar": 132,
+    "C0134_nar": 133,
+    "C0135_nar": 134,
+    "C0136_nar": 135,
+    "C0137_nar": 136,
+    "C0138_nar": 137,
+    "C0139_nar": 138,
+    "C0140_nar": 139,
+    "C0141_nar": 140,
+    "C0142_nar": 141,
+    "C0143_nar": 142,
+    "C0144_nar": 143,
+    "C0145_fig": 144,
+    "C0146_nar": 145,
+    "C0147_nar": 146,
+    "C0148_nar": 147,
+    "C0149_nar": 148,
+    "C0150_nar": 149,
+    "C0151_nar": 150,
+    "C0152_fig": 151,
+    "C0153_nar": 152,
+    "C0154_nar": 153,
+    "C0155_nar": 154,
+    "C0156_nar": 155,
+    "C0157_nar": 156,
+    "C0158_nar": 157,
+    "C0159_nar": 158,
+    "C0160_nar": 159,
+    "C0161_nar": 160,
+    "C0162_nar": 161,
+    "C0163_tbl": 162,
+    "C0164_nar": 163,
+    "C0165_nar": 164,
+    "C0166_nar": 165,
+    "C0167_nar": 166,
+    "C0168_nar": 167,
+    "C0169_nar": 168,
+    "C0170_fig": 169,
+    "C0171_nar": 170,
+    "C0172_nar": 171,
+    "C0173_fig": 172,
+    "C0174_nar": 173,
+    "C0175_nar": 174,
+    "C0176_fig": 175,
+    "C0177_nar": 176,
+    "C0178_nar": 177,
+    "C0179_fig": 178,
+    "C0180_nar": 179,
+    "C0181_nar": 180,
+    "C0182_nar": 181,
+    "C0183_fig": 182,
+    "C0184_nar": 183,
+    "C0185_nar": 184,
+    "C0186_nar": 185,
+    "C0187_fig": 186,
+    "C0188_nar": 187,
+    "C0189_nar": 188,
+    "C0190_fig": 189,
+    "C0191_nar": 190,
+    "C0192_nar": 191,
+    "C0193_nar": 192,
+    "C0194_for": 193,
+    "C0195_nar": 194,
+    "C0196_nar": 195,
+    "C0197_fig": 196,
+    "C0198_nar": 197,
+    "C0199_for": 198,
+    "C0200_nar": 199,
+    "C0201_nar": 200,
+    "C0202_nar": 201,
+    "C0203_nar": 202,
+    "C0204_nar": 203,
+    "C0205_for": 204,
+    "C0206_nar": 205,
+    "C0207_for": 206,
+    "C0208_tbl": 207,
+    "C0209_for": 208,
+    "C0210_nar": 209,
+    "C0211_for": 210,
+    "C0212_for": 211,
+    "C0213_nar": 212,
+    "C0214_for": 213,
+    "C0215_nar": 214,
+    "C0216_nar": 215,
+    "C0217_for": 216,
+    "C0218_tbl": 217,
+    "C0219_nar": 218,
+    "C0220_tbl": 219,
+    "C0221_nar": 220,
+    "C0222_nar": 221,
+    "C0223_tbl": 222,
+    "C0224_nar": 223,
+    "C0225_tbl": 224,
+    "C0226_nar": 225,
+    "C0227_for": 226,
+    "C0228_nar": 227,
+    "C0229_nar": 228,
+    "C0230_for": 229,
+    "C0231_nar": 230,
+    "C0232_for": 231,
+    "C0233_nar": 232,
+    "C0234_nar": 233,
+    "C0235_nar": 234,
+    "C0236_nar": 235,
+    "C0237_nar": 236,
+    "C0238_nar": 237,
+    "C0239_nar": 238,
+    "C0240_nar": 239,
+    "C0241_nar": 240,
+    "C0242_nar": 241,
+    "C0243_nar": 242,
+    "C0244_nar": 243,
+    "C0245_nar": 244,
+    "C0246_nar": 245,
+    "C0247_fig": 246,
+    "C0248_nar": 247,
+    "C0249_nar": 248,
+    "C0250_fig": 249,
+    "C0251_nar": 250,
+    "C0252_nar": 251,
+    "C0253_fig": 252,
+    "C0254_nar": 253,
+    "C0255_nar": 254,
+    "C0256_nar": 255,
+    "C0257_nar": 256,
+    "C0258_nar": 257,
+    "C0259_nar": 258,
+    "C0260_nar": 259,
+    "C0261_fig": 260,
+    "C0262_nar": 261,
+    "C0263_nar": 262,
+    "C0264_fig": 263,
+    "C0265_fig": 264,
+    "C0266_fig": 265,
+    "C0267_nar": 266,
+    "C0268_for": 267,
+    "C0269_nar": 268,
+    "C0270_nar": 269,
+    "C0271_nar": 270,
+    "C0272_fig": 271,
+    "C0273_nar": 272,
+    "C0274_nar": 273,
+    "C0275_fig": 274,
+    "C0276_nar": 275,
+    "C0277_tbl": 276,
+    "C0278_nar": 277,
+    "C0279_fig": 278,
+    "C0280_nar": 279,
+    "C0281_fig": 280,
+    "C0282_nar": 281,
+    "C0283_fig": 282,
+    "C0284_nar": 283,
+    "C0285_tbl": 284,
+    "C0286_nar": 285,
+    "C0287_nar": 286,
+    "C0288_nar": 287,
+    "C0289_tbl": 288,
+    "C0290_nar": 289,
+    "C0291_fig": 290,
+    "C0292_nar": 291,
+    "C0293_nar": 292,
+    "C0294_fig": 293,
+    "C0295_nar": 294,
+    "C0296_fig": 295,
+    "C0297_nar": 296,
+    "C0298_fig": 297,
+    "C0299_nar": 298,
+    "C0300_fig": 299,
+    "C0301_nar": 300,
+    "C0302_nar": 301,
+    "C0303_nar": 302,
+    "C0304_fig": 303,
+    "C0305_nar": 304,
+    "C0306_nar": 305,
+    "C0307_fig": 306,
+    "C0308_nar": 307,
+    "C0309_nar": 308,
+    "C0310_nar": 309,
+    "C0311_nar": 310,
+    "C0312_tbl": 311,
+    "C0313_nar": 312,
+    "C0314_tbl": 313,
+    "C0315_nar": 314,
+    "C0316_tbl": 315,
+    "C0317_nar": 316,
+    "C0318_nar": 317,
+    "C0319_nar": 318,
+    "C0320_nar": 319,
+    "C0321_for": 320,
+    "C0322_nar": 321,
+    "C0323_nar": 322,
+    "C0324_fig": 323,
+    "C0325_nar": 324,
+    "C0326_nar": 325,
+    "C0327_fig": 326,
+    "C0328_nar": 327,
+    "C0329_nar": 328,
+    "C0330_fig": 329,
+    "C0331_nar": 330,
+    "C0332_tbl": 331,
+    "C0333_nar": 332,
+    "C0334_fig": 333,
+    "C0335_nar": 334,
+    "C0336_nar": 335,
+    "C0337_fig": 336,
+    "C0338_nar": 337,
+    "C0339_fig": 338,
+    "C0340_nar": 339,
+    "C0341_for": 340,
+    "C0342_fig": 341,
+    "C0343_for": 342,
+    "C0344_nar": 343,
+    "C0345_fig": 344,
+    "C0346_nar": 345,
+    "C0347_nar": 346,
+    "C0348_tbl": 347,
+    "C0349_nar": 348,
+    "C0350_fig": 349,
+    "C0351_nar": 350,
+    "C0352_nar": 351,
+    "C0353_nar": 352,
+    "C0354_nar": 353,
+    "C0355_nar": 354,
+    "C0356_fig": 355,
+    "C0357_nar": 356,
+    "C0358_nar": 357,
+    "C0359_fig": 358,
+    "C0360_nar": 359,
+    "C0361_nar": 360,
+    "C0362_nar": 361,
+    "C0363_nar": 362,
+    "C0364_fig": 363,
+    "C0365_fig": 364,
+    "C0366_nar": 365,
+    "C0367_fig": 366,
+    "C0368_nar": 367,
+    "C0369_fig": 368,
+    "C0370_nar": 369,
+    "C0371_nar": 370,
+    "C0372_nar": 371,
+    "C0373_fig": 372,
+    "C0374_nar": 373,
+    "C0375_nar": 374,
+    "C0376_fig": 375,
+    "C0377_nar": 376,
+    "C0378_nar": 377,
+    "C0379_nar": 378,
+    "C0380_fig": 379,
+    "C0381_nar": 380,
+    "C0382_fig": 381,
+    "C0383_fig": 382,
+    "C0384_nar": 383,
+    "C0385_fig": 384,
+    "C0386_nar": 385,
+    "C0387_fig": 386,
+    "C0388_nar": 387,
+    "C0389_nar": 388,
+    "C0390_nar": 389,
+    "C0391_nar": 390,
+    "C0392_nar": 391,
+    "C0393_nar": 392,
+    "C0394_nar": 393,
+    "C0395_nar": 394,
+    "C0396_nar": 395,
+    "C0397_nar": 396,
+    "C0398_nar": 397,
+    "C0399_fig": 398,
+    "C0400_nar": 399,
+    "C0401_nar": 400,
+    "C0402_nar": 401,
+    "C0403_fig": 402,
+    "C0404_nar": 403,
+    "C0405_nar": 404,
+    "C0406_fig": 405,
+    "C0407_nar": 406,
+    "C0408_nar": 407,
+    "C0409_fig": 408,
+    "C0410_nar": 409,
+    "C0411_nar": 410,
+    "C0412_nar": 411,
+    "C0413_fig": 412,
+    "C0414_nar": 413,
+    "C0415_nar": 414,
+    "C0416_fig": 415,
+    "C0417_nar": 416,
+    "C0418_nar": 417,
+    "C0419_nar": 418,
+    "C0420_nar": 419,
+    "C0421_nar": 420,
+    "C0422_nar": 421,
+    "C0423_fig": 422,
+    "C0424_nar": 423,
+    "C0425_nar": 424,
+    "C0426_nar": 425,
+    "C0427_nar": 426,
+    "C0428_tbl": 427,
+    "C0429_nar": 428,
+    "C0430_nar": 429,
+    "C0431_nar": 430,
+    "C0432_nar": 431,
+    "C0433_nar": 432,
+    "C0434_nar": 433,
+    "C0435_fig": 434,
+    "C0436_nar": 435,
+    "C0437_nar": 436,
+    "C0438_nar": 437,
+    "C0439_nar": 438,
+    "C0440_fig": 439,
+    "C0441_nar": 440,
+    "C0442_nar": 441,
+    "C0443_nar": 442,
+    "C0444_tbl": 443,
+    "C0445_nar": 444,
+    "C0446_fig": 445,
+    "C0447_nar": 446,
+    "C0448_nar": 447,
+    "C0449_nar": 448,
+    "C0450_fig": 449,
+    "C0451_nar": 450,
+    "C0452_nar": 451,
+    "C0453_nar": 452,
+    "C0454_nar": 453,
+    "C0455_nar": 454,
+    "C0456_tbl": 455,
+    "C0457_nar": 456,
+    "C0458_nar": 457,
+    "C0459_tbl": 458,
+    "C0460_nar": 459,
+    "C0461_fig": 460,
+    "C0462_nar": 461,
+    "C0463_nar": 462,
+    "C0464_tbl": 463,
+    "C0465_tbl": 464,
+    "C0466_tbl": 465,
+    "C0467_tbl": 466,
+    "C0468_tbl": 467,
+    "C0469_nar": 468,
+    "C0470_nar": 469,
+    "C0471_nar": 470,
+    "C0472_nar": 471,
+    "C0473_nar": 472,
+    "C0474_nar": 473,
+    "C0475_nar": 474,
+    "C0476_nar": 475,
+    "C0477_nar": 476,
+    "C0478_nar": 477,
+    "C0479_nar": 478,
+    "C0480_fig": 479,
+    "C0481_nar": 480,
+    "C0482_nar": 481,
+    "C0483_nar": 482,
+    "C0484_nar": 483,
+    "C0485_nar": 484,
+    "C0486_nar": 485,
+    "C0487_fig": 486,
+    "C0488_nar": 487,
+    "C0489_nar": 488,
+    "C0490_nar": 489,
+    "C0491_nar": 490,
+    "C0492_fig": 491,
+    "C0493_nar": 492,
+    "C0494_nar": 493,
+    "C0495_nar": 494,
+    "C0496_nar": 495,
+    "C0497_nar": 496,
+    "C0498_nar": 497,
+    "C0499_nar": 498,
+    "C0500_nar": 499,
+    "C0501_fig": 500,
+    "C0502_nar": 501,
+    "C0503_nar": 502,
+    "C0504_nar": 503,
+    "C0505_nar": 504,
+    "C0506_nar": 505,
+    "C0507_nar": 506,
+    "C0508_nar": 507,
+    "C0509_nar": 508,
+    "C0510_fig": 509,
+    "C0511_nar": 510,
+    "C0512_nar": 511,
+    "C0513_for": 512,
+    "C0514_nar": 513,
+    "C0515_nar": 514,
+    "C0516_fig": 515,
+    "C0517_nar": 516,
+    "C0518_nar": 517,
+    "C0519_fig": 518,
+    "C0520_nar": 519,
+    "C0521_nar": 520,
+    "C0522_nar": 521,
+    "C0523_nar": 522,
+    "C0524_nar": 523,
+    "C0525_nar": 524,
+    "C0526_nar": 525,
+    "C0527_nar": 526,
+    "C0528_nar": 527,
+    "C0529_nar": 528,
+    "C0530_nar": 529,
+    "C0531_nar": 530,
+    "C0532_nar": 531,
+    "C0533_nar": 532,
+    "C0534_nar": 533,
+    "C0535_nar": 534,
+    "C0536_nar": 535,
+    "C0537_nar": 536,
+    "C0538_nar": 537,
+    "C0539_nar": 538,
+    "C0540_fig": 539,
+    "C0541_nar": 540,
+    "C0542_fig": 541,
+    "C0543_nar": 542,
+    "C0544_tbl": 543,
+    "C0545_nar": 544,
+    "C0546_nar": 545,
+    "C0547_nar": 546,
+    "C0548_tbl": 547,
+    "C0549_nar": 548,
+    "C0550_tbl": 549,
+    "C0551_tbl": 550,
+    "C0552_tbl": 551,
+    "C0553_nar": 552,
+    "C0554_nar": 553,
+    "C0555_nar": 554,
+    "C0556_nar": 555,
+    "C0557_nar": 556,
+    "C0558_nar": 557,
+    "C0559_nar": 558,
+    "C0560_fig": 559,
+    "C0561_nar": 560,
+    "C0562_nar": 561,
+    "C0563_nar": 562,
+    "C0564_tbl": 563,
+    "C0565_nar": 564,
+    "C0566_nar": 565,
+    "C0567_tbl": 566,
+    "C0568_nar": 567,
+    "C0569_nar": 568,
+    "C0570_nar": 569,
+    "C0571_nar": 570,
+    "C0572_tbl": 571,
+    "C0573_fig": 572,
+    "C0574_nar": 573,
+    "C0575_nar": 574,
+    "C0576_tbl": 575,
+    "C0577_fig": 576,
+    "C0578_nar": 577,
+    "C0579_nar": 578,
+    "C0580_nar": 579,
+    "C0581_nar": 580,
+    "C0582_tbl": 581,
+    "C0583_tbl": 582,
+    "C0584_tbl": 583,
+    "C0585_tbl": 584,
+    "C0586_nar": 585,
+    "C0587_nar": 586,
+    "C0588_nar": 587,
+    "C0589_nar": 588,
+    "C0590_nar": 589,
+    "C0591_nar": 590,
+    "C0592_fig": 591,
+    "C0593_nar": 592,
+    "C0594_nar": 593,
+    "C0595_nar": 594,
+    "C0596_nar": 595,
+    "C0597_nar": 596,
+    "C0598_nar": 597,
+    "C0599_fig": 598,
+    "C0600_nar": 599,
+    "C0601_nar": 600,
+    "C0602_fig": 601,
+    "C0603_nar": 602,
+    "C0604_nar": 603,
+    "C0605_nar": 604,
+    "C0606_nar": 605,
+    "C0607_fig": 606,
+    "C0608_nar": 607,
+    "C0609_fig": 608,
+    "C0610_nar": 609,
+    "C0611_nar": 610,
+    "C0612_tbl": 611,
+    "C0613_fig": 612,
+    "C0614_nar": 613,
+    "C0615_nar": 614,
+    "C0616_fig": 615,
+    "C0617_nar": 616,
+    "C0618_nar": 617,
+    "C0619_nar": 618,
+    "C0620_nar": 619,
+    "C0621_nar": 620,
+    "C0622_nar": 621,
+    "C0623_nar": 622,
+    "C0624_nar": 623,
+    "C0625_fig": 624,
+    "C0626_nar": 625,
+    "C0627_nar": 626,
+    "C0628_fig": 627,
+    "C0629_nar": 628,
+    "C0630_nar": 629,
+    "C0631_fig": 630,
+    "C0632_nar": 631,
+    "C0633_nar": 632,
+    "C0634_nar": 633,
+    "C0635_nar": 634,
+    "C0636_fig": 635,
+    "C0637_nar": 636,
+    "C0638_fig": 637,
+    "C0639_nar": 638,
+    "C0640_fig": 639,
+    "C0641_nar": 640,
+    "C0642_nar": 641,
+    "C0643_nar": 642,
+    "C0644_nar": 643,
+    "C0645_for": 644,
+    "C0646_for": 645,
+    "C0647_for": 646,
+    "C0648_nar": 647,
+    "C0649_nar": 648,
+    "C0650_nar": 649,
+    "C0651_nar": 650,
+    "C0652_fig": 651,
+    "C0653_nar": 652,
+    "C0654_tbl": 653,
+    "C0655_nar": 654,
+    "C0656_fig": 655,
+    "C0657_nar": 656,
+    "C0658_nar": 657,
+    "C0659_fig": 658,
+    "C0660_nar": 659,
+    "C0661_nar": 660,
+    "C0662_nar": 661,
+    "C0663_fig": 662,
+    "C0664_nar": 663,
+    "C0665_nar": 664,
+    "C0666_fig": 665,
+    "C0667_fig": 666,
+    "C0668_nar": 667,
+    "C0669_nar": 668,
+    "C0670_nar": 669,
+    "C0671_fig": 670,
+    "C0672_nar": 671,
+    "C0673_nar": 672,
+    "C0674_nar": 673,
+    "C0675_nar": 674,
+    "C0676_nar": 675,
+    "C0677_nar": 676,
+    "C0678_fig": 677,
+    "C0679_nar": 678,
+    "C0680_nar": 679,
+    "C0681_fig": 680,
+    "C0682_nar": 681,
+    "C0683_nar": 682,
+    "C0684_nar": 683,
+    "C0685_fig": 684,
+    "C0686_nar": 685,
+    "C0687_nar": 686,
+    "C0688_fig": 687,
+    "C0689_nar": 688,
+    "C0690_tbl": 689,
+    "C0691_nar": 690,
+    "C0692_fig": 691,
+    "C0693_nar": 692,
+    "C0694_nar": 693,
+    "C0695_nar": 694,
+    "C0696_nar": 695,
+    "C0697_nar": 696,
+    "C0698_nar": 697,
+    "C0699_fig": 698,
+    "C0700_nar": 699,
+    "C0701_nar": 700,
+    "C0702_for": 701,
+    "C0703_nar": 702,
+    "C0704_for": 703,
+    "C0705_nar": 704,
+    "C0706_nar": 705,
+    "C0707_nar": 706,
+    "C0708_for": 707,
+    "C0709_for": 708,
+    "C0710_fig": 709,
+    "C0711_nar": 710,
+    "C0712_nar": 711,
+    "C0713_fig": 712,
+    "C0714_nar": 713,
+    "C0715_nar": 714,
+    "C0716_nar": 715,
+    "C0717_tbl": 716,
+    "C0718_nar": 717,
+    "C0719_nar": 718,
+    "C0720_nar": 719,
+    "C0721_nar": 720,
+    "C0722_nar": 721,
+    "C0723_fig": 722,
+    "C0724_nar": 723,
+    "C0725_nar": 724,
+    "C0726_fig": 725,
+    "C0727_nar": 726,
+    "C0728_nar": 727,
+    "C0729_tbl": 728,
+    "C0730_nar": 729,
+    "C0731_nar": 730,
+    "C0732_nar": 731,
+    "C0733_nar": 732,
+    "C0734_nar": 733,
+    "C0735_nar": 734,
+    "C0736_nar": 735,
+    "C0737_nar": 736,
+    "C0738_nar": 737,
+    "C0739_nar": 738,
+    "C0740_nar": 739,
+    "C0741_nar": 740,
+    "C0742_nar": 741,
+    "C0743_nar": 742,
+    "C0744_nar": 743,
+    "C0745_nar": 744,
+    "C0746_nar": 745,
+    "C0747_nar": 746,
+    "C0748_nar": 747,
+    "C0749_nar": 748,
+    "C0750_nar": 749,
+    "C0751_nar": 750,
+    "C0752_nar": 751,
+    "C0753_nar": 752,
+    "C0754_nar": 753,
+    "C0755_nar": 754,
+    "C0756_nar": 755,
+    "C0757_nar": 756,
+    "C0758_fig": 757,
+    "C0759_nar": 758,
+    "C0760_tbl": 759,
+    "C0761_tbl": 760,
+    "C0762_nar": 761,
+    "C0763_nar": 762,
+    "C0764_nar": 763,
+    "C0765_nar": 764,
+    "C0766_nar": 765,
+    "C0767_nar": 766,
+    "C0768_nar": 767,
+    "C0769_nar": 768,
+    "C0770_nar": 769,
+    "C0771_nar": 770,
+    "C0772_fig": 771,
+    "C0773_nar": 772,
+    "C0774_nar": 773,
+    "C0775_fig": 774,
+    "C0776_nar": 775,
+    "C0777_nar": 776,
+    "C0778_nar": 777,
+    "C0779_nar": 778,
+    "CCARD_RS232": 779,
+    "CCARD_RS422": 780,
+    "CCARD_RS485": 781,
+    "CCARD_MBP": 782,
+    "CCARD_PROFIBUS": 783,
+    "CCARD_CAN": 784,
+    "CCARD_DEVICENET": 785,
+    "CCARD_MODBUS": 786,
+    "CCARD_INTERBUS": 787,
+    "CCARD_ASI": 788,
+    "CCARD_FF_H1": 789,
+    "CCARD_ETHERNET": 790
+  },
+  "formulas_count": 18,
+  "protocol_cards_count": 12
+}

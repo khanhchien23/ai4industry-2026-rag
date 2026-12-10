@@ -1,0 +1,49 @@
+{
+  "total_parents": 325,
+  "total_children": 779,
+  "children_by_type": {
+    "narrative": 579,
+    "figure": 127,
+    "formula": 28,
+    "table": 45
+  },
+  "parent_token_stats": {
+    "min": 51,
+    "median": 475,
+    "p95": 996,
+    "max": 1169,
+    "over_1200": 0
+  },
+  "child_embed_token_stats": {
+    "min": 41,
+    "median": 247,
+    "p95": 390,
+    "max": 643,
+    "over_600": 2
+  },
+  "corrections_coverage": {
+    "expected_substantive_p16_269": 15,
+    "mapped_to_children": 15,
+    "missing_ids": []
+  },
+  "quality_assertions": {
+    "no_page_markers_in_embed": true,
+    "no_page_markers_in_llm": true,
+    "no_dinh_chinh_inline_in_embed": true,
+    "all_substantive_corrections_mapped": true
+  },
+  "final_totals_with_protocol_cards": {
+    "total_parents": 337,
+    "total_children": 791,
+    "children_by_type": {
+      "narrative": 579,
+      "figure": 127,
+      "formula": 28,
+      "table": 45,
+      "protocol_card": 12
+    },
+    "orphan_children": 0,
+    "formulas_in_bank": 18,
+    "protocol_cards_in_matrix": 12
+  }
+}

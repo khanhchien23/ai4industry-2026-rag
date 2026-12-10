@@ -1,0 +1,55 @@
+# Cấu hình mặc định cho máy phát triển local (RTX 4060 Laptop 8GB VRAM)
+# Chuyển sang Kaggle Qwen3.5-4B no-thinking: dùng configs/rag_kaggle_qwen35.yaml
+
+paths:
+  preprocessed_dir: "data/preprocessed"
+  chunked_dir: "data/chunked"
+  indices_dir: "indices"
+
+embedding:
+  model_name: "AITeamVN/Vietnamese_Embedding_v2"
+  max_seq_length: 2048
+  # Dùng "cuda" lúc build index (~4s); khi chạy chung LLM trên máy 8GB VRAM dùng "cpu" (~40ms/query) để nhường VRAM cho LLM
+  build_device: "cuda"
+  query_device: "cpu"
+  batch_size: 32
+  local_files_only: false
+
+reranker:
+  enabled: true
+  model_name: "AITeamVN/Vietnamese_Reranker"
+  max_length: 1024
+  # Trên máy 8GB VRAM: chạy reranker trên "cpu" hoặc "cuda" FP16 (~1.1GB VRAM)
+  device: "cuda"
+  use_fp16: true
+  batch_size: 16
+  local_files_only: false
+
+retrieval:
+  dense_top_k: 25
+  bm25_top_k: 25
+  option_probe_top_k: 5
+  rrf_k: 60
+  rrf_weight_dense: 1.0
+  rrf_weight_bm25: 1.0
+  formula_boost: 0.35
+  rerank_candidates: 25
+  final_top_children: 6
+  max_context_tokens: 3200
+  large_table_parent_threshold: 900
+
+llm:
+  # Backend hỗ trợ: "ollama" | "hf_local" | "openai_compatible"
+  backend: "ollama"
+  model_name: "qwen2.5:3b"
+  base_url: "http://localhost:11434"
+  temperature: 0.0
+  max_new_tokens: 512
+  enable_thinking: false
+  timeout_seconds: 60
+
+reasoning:
+  enable_python_sandbox: true
+  python_timeout_seconds: 2.0
+  enable_self_consistency_on_low_conf: false
+  hard_watchdog_seconds: 75

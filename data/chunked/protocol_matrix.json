@@ -1,0 +1,434 @@
+[
+  {
+    "card_id": "CARD_RS232",
+    "entity": "RS-232",
+    "category": "Chuẩn truyền dẫn vật lý (Chương 2.8)",
+    "section_path": "Chương 2: Cơ sở kỹ thuật > 2.8 Kỹ thuật truyền dẫn > 2.8.2 RS-232",
+    "book_pages": [
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+    ],
+    "pdf_pages": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105
+    ],
+    "attributes": {
+      "Phương thức truyền dẫn": "Không đối xứng (đơn cực, so với đất)",
+      "Mức điện áp logic": "Logic 0: +3V đến +15V; Logic 1: -15V đến -3V; vùng -3V..+3V không xác định",
+      "Kiểu liên kết & chế độ truyền": "Điểm-điểm (DTE-DCE hoặc DTE-DTE), hai chiều toàn phần (full-duplex), tối thiểu 3 dây (TxD, RxD, GND)",
+      "Tốc độ & chiều dài tối đa (theo sách)": "Thông dụng tới 19.2 kBd (30–50 m); modem mới tới 460 kBd (ngắt khó vượt 115.2 kBd)",
+      "Số trạm tối đa": "2 thiết bị (1 bộ phát, 1 bộ thu)",
+      "Giắc cắm cơ học": "DB-9 (EIA/TIA-574), DB-25, ALT-A (26 chân)",
+      "Trở kháng & điện dung tải": "Trở kháng đầu vào 3–7 kΩ; điện dung tải tối đa 2500 pF; dòng ngắn mạch tối đa 500 mA"
+    }
+  },
+  {
+    "card_id": "CARD_RS422",
+    "entity": "RS-422",
+    "category": "Chuẩn truyền dẫn vật lý (Chương 2.8)",
+    "section_path": "Chương 2: Cơ sở kỹ thuật > 2.8 Kỹ thuật truyền dẫn > 2.8.3 RS-422",
+    "book_pages": [
+      90,
+      91
+    ],
+    "pdf_pages": [
+      105,
+      106
+    ],
+    "attributes": {
+      "Phương thức truyền dẫn": "Chênh lệch đối xứng (2 dây A và B, không phụ thuộc đất, thêm dây đất C giữ V_CM)",
+      "Mức điện áp logic": "Chênh lệch dương = logic 0, âm = logic 1; đầu ra có tải R_T=100Ω tối thiểu ±2V; độ nhạy đầu vào ±200 mV",
+      "Điện áp chế độ chung V_CM": "-7V đến +7V",
+      "Kiểu liên kết & chế độ truyền": "Điểm-điểm hoặc điểm-nhiều điểm (1 phát, tối đa 10 thu); 1 đôi dây -> simplex/half-duplex, 2 đôi dây -> full-duplex",
+      "Chiều dài tối đa không bộ lặp": "Tới 1200 m",
+      "Trở kháng đầu vào": "Tối thiểu 4 kΩ"
+    }
+  },
+  {
+    "card_id": "CARD_RS485",
+    "entity": "RS-485",
+    "category": "Chuẩn truyền dẫn vật lý (Chương 2.8)",
+    "section_path": "Chương 2: Cơ sở kỹ thuật > 2.8 Kỹ thuật truyền dẫn > 2.8.4 RS-485",
+    "book_pages": [
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98
+    ],
+    "pdf_pages": [
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113
+    ],
+    "attributes": {
+      "Phương thức truyền dẫn": "Chênh lệch đối xứng (dây A, B + dây nối đất C), hỗ trợ chế độ tri-state",
+      "Mức điện áp logic": "Đầu ra có tải 54Ω: ±1.5V..±5V; đầu vào nhận diện ±0.2V (±200 mV)..±5V",
+      "Điện áp chế độ chung V_CM": "-7V đến +12V (rộng hơn RS-422)",
+      "Kiểu liên kết & cấu hình": "Nhiều điểm (multipoint, chuẩn vật lý phổ biến nhất cho bus trường): 2 dây (half-duplex) hoặc 4 dây (full-duplex Master/Slave)",
+      "Số trạm tối đa / đoạn": "32 tải đơn vị (UL) không bộ lặp; 64 trạm với 1/2 UL; 128 trạm với 1/4 UL",
+      "Tốc độ & chiều dài tối đa": "Tối đa 10 Mbit/s (một số hệ 12 Mbit/s); chiều dài tối đa 1200 m không bộ lặp (ở tốc độ thấp <= 100 kbit/s); 10 Mbit/s chỉ ~12 m",
+      "Trở kháng & trở đầu cuối": "Trở kháng đầu vào >= 12 kΩ (gấp 3 RS-422); trở đầu cuối 100–120 Ω đặt tại 2 đầu dây (chặn song song, RC hoặc chặn tin cậy fail-safe)"
+    }
+  },
+  {
+    "card_id": "CARD_MBP",
+    "entity": "MBP (IEC 1158-2)",
+    "category": "Chuẩn truyền dẫn vật lý (Chương 2.8)",
+    "section_path": "Chương 2: Cơ sở kỹ thuật > 2.8 Kỹ thuật truyền dẫn > 2.8.5 MBP (IEC 1158-2)",
+    "book_pages": [
+      98,
+      99,
+      100
+    ],
+    "pdf_pages": [
+      113,
+      114,
+      115
+    ],
+    "attributes": {
+      "Tên đầy đủ & ứng dụng": "Manchester Coded, Bus-Powered — chuyên dùng điều khiển quá trình (hóa chất, lọc dầu), an toàn cháy nổ (mô hình FISCO, EEx ia/ib)",
+      "Chế độ truyền & mã hóa bit": "Đồng bộ, mã hóa Manchester (triệt tiêu DC -> cho phép đồng tải nguồn trên cùng dây tín hiệu)",
+      "Tốc độ truyền": "Cố định 31.25 kbit/s",
+      "Mức tín hiệu & trở đầu cuối": "Chênh lệch đối xứng, biên độ 0.75–1 V, trở đầu cuối 100 Ω (RC)",
+      "Cấu trúc mạng (Topology)": "Đường thẳng (trunk/spur), cây, hình sao hoặc phối hợp",
+      "Số trạm & bộ lặp": "Tối đa 32 trạm/đoạn (thực tế 9–22 trạm trong vùng cháy nổ theo Bảng 2.6), tối đa 4 bộ lặp -> tổng tối đa 126 trạm; chiều dài đoạn tới 1900 m (tổng tới 9500 m)",
+      "Ứng dụng tiêu biểu": "PROFIBUS-PA và Foundation Fieldbus H1"
+    }
+  },
+  {
+    "card_id": "CARD_PROFIBUS",
+    "entity": "PROFIBUS (FMS / DP / PA)",
+    "category": "Hệ thống bus tiêu biểu (Chương 4.1)",
+    "section_path": "Chương 4: Các hệ thống bus tiêu biểu > 4.1 PROFIBUS",
+    "book_pages": [
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      150,
+      151,
+      154,
+      157,
+      158
+    ],
+    "pdf_pages": [
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      165,
+      166,
+      169,
+      172,
+      173
+    ],
+    "attributes": {
+      "Chuẩn hóa & phân loại": "DIN 19245 / EN 50170 / IEC 61158; 3 biến thể: PROFIBUS-FMS (cấp điều khiển), PROFIBUS-DP (cấp trường nhanh: DP-V0/V1/V2), PROFIBUS-PA (quá trình/cháy nổ)",
+      "Lớp OSI thực hiện": "Lớp 1, 2 (FDL) và lớp 7 (FMS); DP và PA bỏ qua lớp 3–7 dùng giao diện sử dụng DDLM (tối ưu thời gian thực)",
+      "Lớp vật lý & mã hóa bit": "DP/FMS: RS-485 (mã NRZ, không đồng bộ UART 11 bit), RS-485IS, cáp quang; PA: MBP IEC 1158-2 (mã Manchester, đồng tải nguồn, 31.25 kbit/s)",
+      "Tốc độ & chiều dài (RS-485, Bảng 4.1)": "9.6 kbit/s – 12 Mbit/s: 9.6–93.75 kbit/s -> 1200 m; 187.5 kbit/s -> 1000 m; 500 kbit/s -> 400 m; 1500 kbit/s -> 200 m; 3/6/12 Mbit/s -> 100 m",
+      "Số trạm & bộ lặp": "RS-485: tối đa 32 trạm/đoạn, tối đa 9 bộ lặp (10 đoạn), tổng tối đa 126 trạm (địa chỉ 0–126; 127 = broadcast). PA/MBP: tối đa 4 bộ lặp (9500 m)",
+      "Truy nhập bus": "Kết hợp Token-Passing (giữa các trạm chủ Multi-Master) và Master/Slave (giữa trạm chủ và trạm tớ)",
+      "Dịch vụ lớp 2 (FDL) & bức điện": "SDN, SDA, SRD, CSRD; 4 khung SD1 (10H), SD2 (68H, 1–246 byte), SD3 (A2H, 8 byte), SD4 (DCH, Token); ED=16H; HD = 4; DP-Slave tối đa 246 byte vào / 246 byte ra",
+      "Tính năng đặc trưng": "Tệp cấu hình GSD; lệnh SYNC/FREEZE; DP-V1 thêm truyền không tuần hoàn & PROFIsafe; DP-V2 thêm DXB (tớ-tớ) & chế độ đẳng thời (isochronous)"
+    }
+  },
+  {
+    "card_id": "CARD_CAN",
+    "entity": "CAN (CANopen / SDS)",
+    "category": "Hệ thống bus tiêu biểu (Chương 4.2)",
+    "section_path": "Chương 4: Các hệ thống bus tiêu biểu > 4.2 CAN",
+    "book_pages": [
+      161,
+      162,
+      163,
+      164,
+      165,
+      168,
+      169,
+      170,
+      171,
+      172
+    ],
+    "pdf_pages": [
+      176,
+      177,
+      178,
+      179,
+      180,
+      183,
+      184,
+      185,
+      186,
+      187
+    ],
+    "attributes": {
+      "Nguồn gốc & chuẩn hóa": "Bosch & Intel, chuẩn quốc tế ISO 11898; phiên bản CAN2.0A (Standard 11-bit ID) và CAN2.0B (Extended 29-bit ID)",
+      "Lớp OSI thực hiện": "Lớp 1 (phần trên) và Lớp 2 (MAC + LLC); lớp 7 do các hệ dựa trên CAN định nghĩa (CANopen, DeviceNet, SDS)",
+      "Cấu trúc mạng & chiều dài": "Đường thẳng (trunk/drop, đường nhánh < 0.3 m), đôi dây xoắn (ISO 11898 / sách ghi kết hợp RS-485) hoặc cáp quang; thông thường ~64 trạm",
+      "Tốc độ & khoảng cách": "Tối đa 1 Mbit/s ở 40 m; 50 kbit/s ở 1000 m",
+      "Cơ chế giao tiếp & định địa chỉ": "Hướng đối tượng (theo mã căn cước IDENTIFIER, không đánh địa chỉ trạm), lọc thông báo (Message Filtering), hỗ trợ Multi-Master",
+      "Truy nhập bus": "CSMA/CA phân xử theo từng bit (mức trội bit 0 lấn át mức lặn bit 1; mã căn cước càng nhỏ mức ưu tiên càng cao)",
+      "Cấu trúc khung & dữ liệu": "4 loại khung: DATA FRAME (0–8 byte dữ liệu), REMOTE FRAME, ERROR FRAME, OVERLOAD FRAME; mã hóa NRZ + nhồi bit sau 5 bit giống nhau",
+      "Bảo toàn dữ liệu": "Giám sát bit + CRC 15 bit (G = x^15+x^14+x^10+x^8+x^7+x^4+x^3+1) + nhồi bit + kiểm soát khung; phát hiện tới 5 bit lỗi ngẫu nhiên, lỗi chùm <15 bit, tỉ lệ lỗi còn lại < 4.7*10^-11"
+    }
+  },
+  {
+    "card_id": "CARD_DEVICENET",
+    "entity": "DeviceNet",
+    "category": "Hệ thống bus tiêu biểu (Chương 4.3)",
+    "section_path": "Chương 4: Các hệ thống bus tiêu biểu > 4.3 DeviceNet",
+    "book_pages": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180
+    ],
+    "pdf_pages": [
+      189,
+      190,
+      191,
+      192,
+      193,
+      194,
+      195
+    ],
+    "attributes": {
+      "Nền tảng & tổ chức": "Allen-Bradley phát triển trên nền CAN (chỉ dùng khung chuẩn 11-bit), quản lý bởi ODVA, IEC 62026-3",
+      "Cấu trúc mạng & tốc độ": "Đường trục/đường nhánh (nhánh < 6 m); 3 tốc độ: 125 kbit/s (500 m), 250 kbit/s (250 m), 500 kbit/s (100 m)",
+      "Số trạm & định địa chỉ": "Tối đa 64 trạm (MAC-ID 0–63), hỗ trợ thay nóng khi đang đóng nguồn; địa chỉ thuộc tính: MAC-ID : Object Class : Instance : Attribute",
+      "Cơ chế giao tiếp": "Mô hình Producer/Consumer, hỗ trợ cả Peer-to-Peer lẫn Master/Slave; truyền theo sự kiện (Change of State), chu kỳ (Cyclic), hỏi tuần tự (Polling), quét đồng loạt (Strobing)",
+      "Thông báo & đối tượng": "Explicit Messaging (thông báo rõ ràng) & I/O Messaging; mô hình đối tượng (Identity, Message Router, DeviceNet, Assembly, Connection, Parameter, Application); 4 nhóm mã căn cước 11-bit (Bảng 4.5)"
+    }
+  },
+  {
+    "card_id": "CARD_MODBUS",
+    "entity": "Modbus & Modbus Plus",
+    "category": "Hệ thống bus tiêu biểu (Chương 4.4)",
+    "section_path": "Chương 4: Các hệ thống bus tiêu biểu > 4.4 Modbus",
+    "book_pages": [
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191,
+      192
+    ],
+    "pdf_pages": [
+      197,
+      198,
+      199,
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207
+    ],
+    "attributes": {
+      "Phạm vi OSI": "Giao thức lớp 7 (ứng dụng) do Modicon (Schneider) phát triển; chạy trên RS-232, RS-485, TCP/IP, MAP hoặc Modbus Plus",
+      "Cơ chế giao tiếp & địa chỉ": "Master/Slave yêu cầu–đáp ứng (trên Modbus Plus hỗ trợ Peer-to-Peer ở lớp dưới); địa chỉ 0–247 (0 = broadcast, 1–247 = trạm tớ)",
+      "Hai chế độ truyền chuẩn": "ASCII (ký tự 7 bit, bắt đầu ':', kết thúc CR+LF, nghỉ giữa ký tự <= 1s, kiểm lỗi LRC 8 bit) và RTU (ký tự 8 bit truyền dòng liên tục, khoảng lặng đầu/cuối >= 3.5 thời gian ký tự, nghỉ giữa khung > 1.5 ký tự = lỗi, kiểm lỗi CRC 16 bit)",
+      "Mã hàm tiêu biểu (Bảng 4.8)": "Mã yêu cầu 1–127 (lỗi đặt bit cao nhất = 1): 01 Read Coil Status, 02 Read Input Status, 03 Read Holding Registers, 04 Read Input Registers, 05 Force Single Coil, 06 Preset Single Register, 15 Force Multiple Coils, 16 Preset Multiple Registers",
+      "Modbus Plus": "Đôi dây xoắn RS-485, tối đa 500 m không bộ lặp (sách), tốc độ tới 1 Mbit/s, truy nhập Token-Passing, đóng gói qua khung LLC -> MAC -> HDLC (CRC 2 byte ở lớp HDLC)"
+    }
+  },
+  {
+    "card_id": "CARD_INTERBUS",
+    "entity": "INTERBUS",
+    "category": "Hệ thống bus tiêu biểu (Chương 4.5)",
+    "section_path": "Chương 4: Các hệ thống bus tiêu biểu > 4.5 INTERBUS",
+    "book_pages": [
+      193,
+      194,
+      195,
+      196,
+      197,
+      198,
+      199,
+      200,
+      201
+    ],
+    "pdf_pages": [
+      208,
+      209,
+      210,
+      211,
+      212,
+      213,
+      214,
+      215,
+      216
+    ],
+    "attributes": {
+      "Nguồn gốc & lớp OSI": "Phoenix Contact (DIN 19258 / EN 50254 / IEC 61158); thực hiện lớp 1 (PHY), lớp 2 (BLL + PDL), lớp 7 (PMS — tập con của MMS)",
+      "Cấu trúc mạng (Topology)": "Mạch vòng tích cực (active ring) 2 cấp (mạch vòng chính + bus ngoại vi/bus lắp đặt/bus xa); đường đi và về nằm trong 1 cáp duy nhất (nhìn như đường thẳng/cây); mỗi trạm như 1 bộ lặp",
+      "Truyền dẫn, tốc độ & phạm vi": "Đôi dây xoắn RS-485 (5 dây gồm dây đất), mã NRZ, full-duplex; 500 kbit/s: tối đa 400 m giữa 2 trạm, tổng chiều dài tới 13 km, tối đa 256 trạm; INTERBUS-Loop dùng mã Manchester đồng tải nguồn",
+      "Cơ chế giao tiếp & truy nhập bus": "Master/Slave kết hợp TDMA bằng khung tổng hợp (summation frame) / thanh ghi dịch chuyển (shift register); gán địa chỉ tự động theo vị trí vật lý; lỗi định vị ngay giữa 2 trạm kề cận",
+      "Cấu trúc khung & bảo toàn": "Lớp 2: Loopback (2B) + Dữ liệu sử dụng (0–512B) + CRC (2B) + CNTR (2B); lớp 1 thêm 5 bit/ký tự; rỗi > 20 ms coi như lỗi -> về trạng thái an toàn"
+    }
+  },
+  {
+    "card_id": "CARD_ASI",
+    "entity": "AS-i (Actuator Sensor Interface)",
+    "category": "Hệ thống bus tiêu biểu (Chương 4.6)",
+    "section_path": "Chương 4: Các hệ thống bus tiêu biểu > 4.6 AS-i",
+    "book_pages": [
+      203,
+      204,
+      205,
+      206,
+      207,
+      208,
+      209,
+      210,
+      211
+    ],
+    "pdf_pages": [
+      218,
+      219,
+      220,
+      221,
+      222,
+      223,
+      224,
+      225,
+      226
+    ],
+    "attributes": {
+      "Mục đích & lớp OSI": "Chuyên nối cảm biến và cơ cấu chấp hành nhị phân (số) với cấp điều khiển; toàn bộ xử lý gói gọn trong lớp 1 (lớp vật lý)",
+      "Cấu trúc mạng & cáp truyền": "Tùy ý (đường thẳng, cây, sao), KHÔNG cần trở đầu cuối; cáp 2 dây đồng tải nguồn (cáp dẹt vàng AS-i hoặc cáp tròn, dòng >= 2A, 24V DC theo sách); tối đa 100 m không bộ lặp",
+      "Số trạm & tốc độ": "1 trạm chủ + tối đa 31 trạm tớ (mỗi trạm tớ 4 I/O -> 124 kênh vào số và 124 kênh ra số); tốc độ cố định 167 kbit/s (thời gian bit = 6 µs); chu kỳ tối đa <= 5 ms (4.95 ms với 31 trạm)",
+      "Truy nhập bus & khung bức điện": "Master/Slave polling thuần túy; lời gọi trạm chủ cố định 14 bit (gồm 5 bit địa chỉ A4..A0 + 5 bit thông tin), trả lời trạm tớ cố định 7 bit (4 bit dữ liệu S3..S0); 9 loại lệnh gọi (Hình 4.30)",
+      "Mã hóa bit & bảo toàn dữ liệu": "Mã hóa APM (Alternate Pulse Modulation — kết hợp Manchester + AFP, dạng gần hình sin, triệt tiêu DC đồng tải nguồn); kiểm lỗi ở lớp 1 bằng parity + giám sát dạng xung (lấy mẫu 16 lần/bit), HD = 2"
+    }
+  },
+  {
+    "card_id": "CARD_FF_H1",
+    "entity": "Foundation Fieldbus (H1)",
+    "category": "Hệ thống bus tiêu biểu (Chương 4.7)",
+    "section_path": "Chương 4: Các hệ thống bus tiêu biểu > 4.7 Foundation Fieldbus",
+    "book_pages": [
+      212,
+      213,
+      214,
+      215,
+      216,
+      217,
+      218,
+      219,
+      220,
+      221,
+      222,
+      223
+    ],
+    "pdf_pages": [
+      227,
+      228,
+      229,
+      230,
+      231,
+      232,
+      233,
+      234,
+      235,
+      236,
+      237,
+      238
+    ],
+    "attributes": {
+      "Phạm vi & lớp OSI": "Chuẩn IEC 61158 cho điều khiển quá trình (hóa chất, dầu khí, an toàn cháy nổ); lớp 1 (IEC 1158-2), lớp 2 (DLL), lớp 7 (FAS + FMS); trên lớp 7 là Function Block (FB) & DDL",
+      "Lớp vật lý, tốc độ & cáp (Bảng 4.9)": "Tốc độ H1 cố định 31.25 kbit/s, mã Manchester đồng bộ, đồng tải nguồn 9–32V DC, biên độ tín hiệu 0.75–1.0 V; cáp loại A (STP #18 AWG) 1900 m, B 1200 m, C 400 m, D 200 m",
+      "Cấu trúc mạng & số trạm": "Điểm-điểm, đường trục/đường nhánh (spur 1–120 m), daisy-chain, hình sao; tối đa 32 trạm/đoạn, tối đa 4 bộ lặp -> tổng 9500 m và lên tới 240 trạm",
+      "Truy nhập bus & giao tiếp": "Kết hợp Master/Slave, Token Passing và TDMA dưới quyền điều phối của LAS (Link Active Scheduler): giao tiếp lập lịch (Compel Data CD -> Publisher/Subscriber) và không lập lịch (Pass Token PT theo Live List -> Client/Server, Report Distribution)",
+      "Cấu trúc ứng dụng": "Khối tài nguyên (Resource Block), Khối biến đổi (Transducer Block), Khối chức năng (AI, AO, DI, DO, PID, PD, CS, ML, RA, B) cho phép chạy vòng điều khiển kín ngay dưới cấp trường; dữ liệu tối đa 251 byte/khung"
+    }
+  },
+  {
+    "card_id": "CARD_ETHERNET",
+    "entity": "Ethernet / Fast Ethernet / HSE / Industrial Ethernet",
+    "category": "Hệ thống bus tiêu biểu (Chương 4.8)",
+    "section_path": "Chương 4: Các hệ thống bus tiêu biểu > 4.8 Ethernet",
+    "book_pages": [
+      224,
+      225,
+      226,
+      227,
+      228,
+      229,
+      230,
+      231,
+      232,
+      233,
+      234,
+      235,
+      236,
+      237
+    ],
+    "pdf_pages": [
+      239,
+      240,
+      241,
+      242,
+      243,
+      244,
+      245,
+      246,
+      247,
+      248,
+      249,
+      250,
+      251,
+      252
+    ],
+    "attributes": {
+      "Chuẩn hóa & lớp OSI": "IEEE 802.3 (chỉ định nghĩa lớp 1 vật lý + lớp con 2a MAC; 2b LLC là 802.2); lớp trên thường dùng TCP/IP; Fast Ethernet = IEEE 802.3u (100 Mbit/s); HSE = IEC 61158 trên Fast Ethernet",
+      "Các loại cáp 10 Mbit/s (Bảng 4.10)": "10BASE5 (đồng trục dầy, 500 m, 100 trạm, bus), 10BASE2 (đồng trục mỏng, 200 m theo sách, 30 trạm, bus), 10BASE-T (đôi dây xoắn, 100 m, 1024 trạm, hình sao qua hub/switch), 10BASE-F (cáp quang, 2000 m, 1024 trạm, sao/cây/daisy-chain)",
+      "Các loại cáp Fast Ethernet 100 Mbit/s (Bảng 4.11)": "100BASE-T4 (4 đôi UTP hạng 3, 100 m, mã 3 mức), 100BASE-TX (2 đôi hạng 5, 100 m, mã 4B5B, full-duplex), 100BASE-FX (2 sợi quang đa chế độ, 2000 m, full-duplex)",
+      "Truy nhập bus & mã hóa": "CSMA/CD với thuật toán chờ BEB (khe 512 bit, tối đa 1023 khe sau 10 xung đột, lỗi sau 16 lần); 10 Mbit/s dùng mã Manchester đồng bộ (+0.85V / -0.85V); dùng Switch để phân vùng xung đột cải thiện thời gian thực",
+      "Khung MAC IEEE 802.3": "Mở đầu 7B (55H) + SFD 1B (D5H) + ĐC đích 6B + ĐC nguồn 6B + Độ dài/Kiểu gói 2B (0800H=IP, 0806H=ARP) + Dữ liệu 46–1500B (+ PAD) + FCS CRC-32 4B; khung tối thiểu 64 byte (512 bit)",
+      "HSE & Industrial Ethernet (Bảng 4.12)": "HSE (100 Mbit/s, TCP/UDP/IP, DHCP, SNTP, SNMP, dự phòng mạng/thiết bị LRE, FFB) làm bus hệ thống cho FF H1; Industrial Ethernet chịu 0–60°C, vỏ công nghiệp, nguồn 24 VDC, dự phòng tích hợp"
+    }
+  }
+]

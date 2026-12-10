@@ -1,0 +1,10 @@
+{
+  "embedding_model": "AITeamVN/Vietnamese_Embedding_v2",
+  "embedding_dim": 1024,
+  "num_children": 791,
+  "faiss_index_type": "IndexFlatIP (L2-normalized exact cosine)",
+  "build_device": "cuda",
+  "embed_seconds": 8.2,
+  "bm25_seconds": 0.41,
+  "total_seconds": 68.16
+}

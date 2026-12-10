@@ -1,0 +1,521 @@
+[
+  {
+    "formula_id": "F01_info_bits",
+    "name": "Lượng thông tin biểu diễn bằng bit",
+    "section_path": "Chương 2 > 2.1.1 Thông tin, dữ liệu và tín hiệu > Lượng thông tin",
+    "book_pages": [
+      12,
+      13
+    ],
+    "latex": "$N_{\\text{states}} = 2^b \\Rightarrow b = \\lceil \\log_2(N_{\\text{states}}) \\rceil$; $1\\text{ kbit} = 1024\\text{ bit}$ (theo sách tr.13)",
+    "variables": {
+      "b": "số bit cần dùng",
+      "N_states": "số trạng thái / màu / ký tự cần phân biệt",
+      "L_chars": "số ký tự trong chuỗi thông báo"
+    },
+    "book_conventions": [
+      "16 màu -> 4 bit; 256 màu hoặc 256 ký tự -> 8 bit; chuỗi 'Hello' 5 ký tự -> 40 bit.",
+      "Sách tr.13 quy ước 1 kbit = 1024 bit, 1 Mbit = 1024 kbit, 1 Gbit = 1024 Mbit (lưu ý: trong tốc độ truyền kbit/s thực tế dùng hệ số 1000)."
+    ],
+    "keywords": [
+      "lượng thông tin",
+      "số bit",
+      "màu",
+      "ký tự",
+      "kbit",
+      "Mbit",
+      "Gbit"
+    ],
+    "python_template": "import math\nbits = math.ceil(math.log2(n_states))\ntotal_bits = n_chars * bits_per_char",
+    "worked_example": "Chuỗi 'Hello' 5 ký tự (8 bit/ký tự) -> 5 * 8 = 40 bit."
+  },
+  {
+    "formula_id": "F02_bitrate_baud_bit_time",
+    "name": "Tốc độ bit, tốc độ baud và chu kỳ bit (thời gian bit)",
+    "section_path": "Chương 2 > 2.1.2 Truyền thông, truyền dữ liệu và truyền tín hiệu > Tốc độ truyền và tốc độ bit",
+    "book_pages": [
+      18
+    ],
+    "latex": "$v = f \\cdot n$; $T_B = \\frac{1}{v}$ ($T_B = \\frac{1}{f}$ khi $n = 1$)",
+    "variables": {
+      "v": "tốc độ truyền / tốc độ bit (bit/s hoặc bps)",
+      "f": "tần số nhịp / tốc độ baud (Hz hoặc Baud)",
+      "n": "số bit truyền đi trong một nhịp",
+      "T_B": "thời gian bit / chu kỳ bit (giây)"
+    },
+    "book_conventions": [
+      "Với mã hóa 2 trạng thái và 1 bit/nhịp: 1 Baud tương đương 1 bit/s."
+    ],
+    "keywords": [
+      "tốc độ bit",
+      "tốc độ truyền",
+      "tốc độ baud",
+      "thời gian bit",
+      "chu kỳ bit",
+      "T_B"
+    ],
+    "python_template": "v = f * n\nT_B = 1.0 / v",
+    "worked_example": "v = 167000 bit/s (AS-i) -> T_B = 1 / 167000 ≈ 5.99 µs (sách làm tròn 6 µs)."
+  },
+  {
+    "formula_id": "F03_propagation_delay",
+    "name": "Thời gian lan truyền tín hiệu trên dây dẫn",
+    "section_path": "Chương 2 > 2.1.2 > Thời gian lan truyền tín hiệu",
+    "book_pages": [
+      19
+    ],
+    "latex": "$T_s = \\frac{l}{k \\cdot c}$, với $k = \\frac{1}{\\sqrt{\\varepsilon}}$; cáp Polyethylen ($\\varepsilon = 2.3 \\Rightarrow k \\approx 0.67$): $T_s\\text{ (giây)} = \\frac{l\\text{ (mét)}}{200{,}000{,}000}$",
+    "variables": {
+      "T_s": "thời gian lan truyền tín hiệu (giây)",
+      "l": "chiều dài dây dẫn (mét)",
+      "c": "tốc độ ánh sáng trong chân không = 300.000.000 m/s",
+      "k": "hệ số giảm tốc độ truyền (Polyethylen & cáp quang: k ≈ 0.67)",
+      "epsilon": "hằng số điện môi lớp cách ly (Polyethylen = 2.3)"
+    },
+    "book_conventions": [
+      "Sách dùng c = 3e8 m/s, k ≈ 0.67 -> vận tốc lan truyền k*c ≈ 2e8 m/s (tức 5 µs cho mỗi 1000 m)."
+    ],
+    "keywords": [
+      "thời gian lan truyền",
+      "T_s",
+      "hằng số điện môi",
+      "Polyethylen",
+      "hệ số giảm tốc độ",
+      "chiều dài dây"
+    ],
+    "python_template": "import math\nc = 300_000_000.0\nk = 1.0 / math.sqrt(epsilon)  # hoặc 0.67 theo quy ước sách\nT_s = l / (k * c)  # hoặc l / 200_000_000.0",
+    "worked_example": "l = 1000 m, cáp PE (k*c = 2e8 m/s) -> T_s = 1000 / 2e8 = 5e-6 s = 5 µs."
+  },
+  {
+    "formula_id": "F04_csma_cd_constraint",
+    "name": "Điều kiện ràng buộc chiều dài dây, tốc độ và độ dài khung CSMA/CD",
+    "section_path": "Chương 2 > 2.5.5 CSMA/CD > Điều kiện ràng buộc (và Chương 4 > 4.8.4 Ethernet)",
+    "book_pages": [
+      64,
+      229
+    ],
+    "latex": "$\\frac{n}{v} > 2 T_s \\Leftrightarrow l \\cdot v < 100{,}000{,}000 \\cdot n$",
+    "variables": {
+      "n": "chiều dài tối thiểu của một bức điện (bit)",
+      "v": "tốc độ truyền (bit/s)",
+      "l": "chiều dài dây dẫn (mét)",
+      "T_s": "thời gian lan truyền tín hiệu (giây)"
+    },
+    "book_conventions": [
+      "Ví dụ Fast Ethernet 100 Mbit/s, l = 100 m -> n > l*v / 10^8 = 100 bit.",
+      "Ví dụ Ethernet 10 Mbit/s, l = 2500 m -> n > 250 bit (32 byte); tính cả 4 bộ lặp -> khung tối thiểu 64 byte (512 bit = 51.2 µs)."
+    ],
+    "keywords": [
+      "CSMA/CD",
+      "điều kiện ràng buộc",
+      "chiều dài bức điện tối thiểu",
+      "lv < 100000000n",
+      "Fast Ethernet",
+      "64 byte"
+    ],
+    "python_template": "# Điều kiện: l * v < 100_000_000 * n\nn_min = (l * v) / 100_000_000.0\nl_max = (100_000_000.0 * n) / v",
+    "worked_example": "Fast Ethernet v=100e6 bit/s, l=100 m -> n_min = 100*100e6/1e8 = 100 bit."
+  },
+  {
+    "formula_id": "F05_csma_ca_constraint",
+    "name": "Điều kiện ràng buộc chiều dài dây và tốc độ CSMA/CA",
+    "section_path": "Chương 2 > 2.5.6 CSMA/CA > Điều kiện ràng buộc",
+    "book_pages": [
+      65,
+      66
+    ],
+    "latex": "$T_B > 2 T_s \\Leftrightarrow \\frac{1}{v} > \\frac{2l}{0.67 \\cdot 300{,}000{,}000} \\Leftrightarrow l \\cdot v < 100{,}000{,}000$",
+    "variables": {
+      "v": "tốc độ truyền (bit/s)",
+      "l": "chiều dài dây dẫn tối đa (mét)"
+    },
+    "book_conventions": [
+      "Không phụ thuộc chiều dài tối thiểu của bức điện; ví dụ v = 1 Mbit/s -> l < 100 m (thực tế CAN = 40 m ở 1 Mbit/s)."
+    ],
+    "keywords": [
+      "CSMA/CA",
+      "điều kiện ràng buộc",
+      "lv < 100000000",
+      "thời gian bit",
+      "CAN"
+    ],
+    "python_template": "l_max = 100_000_000.0 / v\nv_max = 100_000_000.0 / l",
+    "worked_example": "v = 1e6 bit/s -> l_max = 1e8 / 1e6 = 100 m."
+  },
+  {
+    "formula_id": "F06_mtbf",
+    "name": "Thời gian trung bình giữa hai lần lỗi (MTBF)",
+    "section_path": "Chương 2 > 2.6.1 Đặt vấn đề > Thời gian trung bình giữa hai lần lỗi",
+    "book_pages": [
+      68
+    ],
+    "latex": "$T_{MTBF} = \\frac{n}{v \\cdot R}$",
+    "variables": {
+      "T_MTBF": "thời gian trung bình giữa hai lần lỗi không phát hiện được (giây)",
+      "n": "chiều dài bức điện (bit)",
+      "v": "tốc độ truyền (bit/s)",
+      "R": "tỉ lệ lỗi còn lại (xác suất bức điện lỗi không phát hiện được)"
+    },
+    "book_conventions": [
+      "Ví dụ sách: n = 100 bit, v = 1200 bit/s: R = 10^-6 -> ~1 ngày (83333 s); R = 10^-10 -> ~26 năm; R = 10^-14 -> ~260.000 năm."
+    ],
+    "keywords": [
+      "MTBF",
+      "T_MTBF",
+      "thời gian trung bình giữa hai lần lỗi",
+      "tỉ lệ lỗi còn lại"
+    ],
+    "python_template": "T_sec = n / (v * R)\nT_days = T_sec / 86400.0\nT_years = T_sec / (86400.0 * 365.0)",
+    "worked_example": "n=100, v=1200, R=1e-6 -> 83333.3 s ≈ 0.964 ngày ≈ 1 ngày."
+  },
+  {
+    "formula_id": "F07_hamming_distance",
+    "name": "Khoảng cách Hamming (Hamming Distance, HD)",
+    "section_path": "Chương 2 > 2.6.1 Đặt vấn đề > Khoảng cách Hamming",
+    "book_pages": [
+      68,
+      69
+    ],
+    "latex": "$HD = k + 1$",
+    "variables": {
+      "HD": "khoảng cách Hamming (số bit lỗi tối thiểu không đảm bảo chắc chắn phát hiện được)",
+      "k": "số bit lỗi tối đa luôn phát hiện chắc chắn được"
+    },
+    "book_conventions": [
+      "Parity 1 chiều: phát hiện chắc chắn 1 lỗi -> HD = 2.",
+      "Parity 2 chiều & đa số bus trường (PROFIBUS FDL, FT2): HD = 4 (phát hiện chắc chắn 3 lỗi).",
+      "Hệ thống độ tin cậy rất cao: HD = 6."
+    ],
+    "keywords": [
+      "Hamming",
+      "HD",
+      "khoảng cách Hamming",
+      "phát hiện lỗi"
+    ],
+    "python_template": "HD = k + 1\nk_detectable = HD - 1",
+    "worked_example": "Phát hiện chắc chắn k = 3 bit lỗi -> HD = 4."
+  },
+  {
+    "formula_id": "F08_data_efficiency",
+    "name": "Hiệu suất truyền dữ liệu E (khi xét tỉ lệ bit lỗi p)",
+    "section_path": "Chương 2 > 2.6.1 Đặt vấn đề > Hiệu suất truyền dữ liệu",
+    "book_pages": [
+      69,
+      70
+    ],
+    "latex": "$E = \\frac{m (1 - p)^n}{n}$",
+    "variables": {
+      "E": "hiệu suất truyền dữ liệu (tỉ lệ bit dữ liệu không lỗi / tổng số bit truyền)",
+      "m": "số bit dữ liệu hữu ích trong mỗi bức điện",
+      "n": "tổng chiều dài bức điện (bit)",
+      "p": "tỉ lệ bit lỗi của kênh truyền"
+    },
+    "book_conventions": [
+      "Ví dụ 1: m=8, n=11, p=10^-3 -> E = 0.72.",
+      "Ví dụ 2: m=8, n=24, p=10^-3 -> E = 0.325.",
+      "Ví dụ 3: m=8, n=19, p=10^-3 -> E = 0.413."
+    ],
+    "keywords": [
+      "hiệu suất truyền dữ liệu",
+      "E =",
+      "tỉ lệ bit lỗi",
+      "chiều dài bức điện"
+    ],
+    "python_template": "E = m * ((1.0 - p) ** n) / n",
+    "worked_example": "m=8, n=11, p=1e-3 -> E = 8*(0.999**11)/11 = 0.7193 ≈ 0.72."
+  },
+  {
+    "formula_id": "F09_parity_bit",
+    "name": "Tính bit chẵn lẻ (Parity bit 1 chiều)",
+    "section_path": "Chương 2 > 2.6.2 Bit chẵn lẻ (Parity bit)",
+    "book_pages": [
+      70
+    ],
+    "latex": "Parity chẵn: $p = (\\sum b_i) \\bmod 2$; Parity lẻ: $p = 1 - ((\\sum b_i) \\bmod 2)$",
+    "variables": {
+      "bits": "dãy bit dữ liệu nguồn",
+      "p": "bit kiểm tra chẵn lẻ bổ sung"
+    },
+    "book_conventions": [
+      "Parity chẵn: p = 0 khi tổng số bit 1 trong dữ liệu nguồn là chẵn; p = 1 khi lẻ.",
+      "Ví dụ sách: nguồn 1001101 (4 bit 1 - chẵn) với parity chẵn -> gửi đi 10011010."
+    ],
+    "keywords": [
+      "parity",
+      "bit chẵn lẻ",
+      "chẵn",
+      "lẻ",
+      "dãy bit gửi đi"
+    ],
+    "python_template": "ones = bits.count('1')\np_even = '0' if ones % 2 == 0 else '1'\np_odd  = '0' if ones % 2 == 1 else '1'",
+    "worked_example": "bits = '1001101' (4 bit 1) -> parity chẵn p = '0' -> '10011010'."
+  },
+  {
+    "formula_id": "F10_crc_division",
+    "name": "Tính mã kiểm tra vòng CRC (chia đa thức nhị phân XOR)",
+    "section_path": "Chương 2 > 2.6.4 CRC",
+    "book_pages": [
+      73,
+      74
+    ],
+    "latex": "Đa thức phát $G$ bậc $n$: thêm $n$ bit 0 vào thông tin nguồn $I \\to P$; chia nhị phân (XOR) $P : G$ lấy phần dư $R$ ($n$ bit); gửi $D = P + R$",
+    "variables": {
+      "I": "chuỗi bit thông tin nguồn",
+      "G": "đa thức phát (nhị phân độ dài n+1)",
+      "R": "phần dư checksum CRC (n bit)",
+      "D": "chuỗi bit truyền đi (I ghép R)"
+    },
+    "book_conventions": [
+      "Phép trừ nhị phân không nhớ = phép XOR (1-1=0, 0-0=0, 1-0=1, 0-1=1).",
+      "Ví dụ sách tr.74: I = 110101, G = 1011 (x^3+x+1, bậc 3) -> P = 110101000 -> R = 111 -> D = 110101111."
+    ],
+    "keywords": [
+      "CRC",
+      "đa thức phát",
+      "phần dư",
+      "checksum",
+      "chia đa thức nhị phân",
+      "XOR"
+    ],
+    "python_template": "def crc_rem(data_bits: str, gen_bits: str) -> str:\n    n = len(gen_bits) - 1\n    buf = list(data_bits + '0' * n)\n    for i in range(len(data_bits)):\n        if buf[i] == '1':\n            for j in range(len(gen_bits)):\n                buf[i + j] = '0' if buf[i + j] == gen_bits[j] else '1'\n    return ''.join(buf[-n:])\nR = crc_rem(I, G)\nD = I + R",
+    "worked_example": "I='110101', G='1011' -> R='111', D='110101111'."
+  },
+  {
+    "formula_id": "F11_bit_stuffing",
+    "name": "Nhồi bit (Bit Stuffing)",
+    "section_path": "Chương 2 > 2.6.5 Nhồi bit (và Chương 4 > 4.2.7 CAN)",
+    "book_pages": [
+      75,
+      170
+    ],
+    "latex": "HDLC (tr.75): sau $n=5$ bit 1 liền nhau chèn thêm bit 0. CAN (tr.170): sau 5 bit giống nhau liên tiếp (00000 hoặc 11111) chèn thêm 1 bit nghịch đảo.",
+    "variables": {
+      "I": "dãy bit nguồn",
+      "D": "dãy bit sau khi nhồi bit"
+    },
+    "book_conventions": [
+      "Ví dụ sách tr.75 (n=5): I = 0111111 -> D = 01111101.",
+      "CAN tr.170: nhồi bit áp dụng cho bit khởi đầu khung, ô phân xử, ô điều khiển, dữ liệu và dãy CRC."
+    ],
+    "keywords": [
+      "nhồi bit",
+      "bit stuffing",
+      "5 bit 1",
+      "5 bit giống nhau",
+      "bit nghịch đảo"
+    ],
+    "python_template": "def bit_stuff_hdlc(bits: str, n: int = 5) -> str:\n    out, cnt = [], 0\n    for b in bits:\n        out.append(b)\n        cnt = cnt + 1 if b == '1' else 0\n        if cnt == n:\n            out.append('0'); cnt = 0\n    return ''.join(out)",
+    "worked_example": "I='0111111' (n=5) -> D='01111101'."
+  },
+  {
+    "formula_id": "F12_rs485_voltage_and_load",
+    "name": "Điện áp chế độ chung và dòng tải RS-485",
+    "section_path": "Chương 2 > 2.8.1 & 2.8.4 RS-485",
+    "book_pages": [
+      84,
+      93
+    ],
+    "latex": "$V_{CM} = V_{OS} + V_{NOISE} + V_{GPD}$; tải 32 UL: $I_{\\text{term}} = \\frac{1.5\\text{V}}{60\\,\\Omega} = 25\\text{ mA}$, $I_{\\text{UL}} = 32 \\times 1\\text{ mA} = 32\\text{ mA} \\Rightarrow I_{\\text{driver}} \\ge 60\\text{ mA}$",
+    "variables": {
+      "V_CM": "điện áp chế độ chung (RS-485: -7V đến 12V; RS-422: -7V đến 7V)",
+      "V_OS": "điện áp dịch bộ kích thích",
+      "V_NOISE": "nhiễu chế độ chung",
+      "V_GPD": "chênh lệch điện áp đất",
+      "UL": "số tải đơn vị (32 UL; với 1/2 UL -> 64 trạm; 1/4 UL -> 128 trạm)"
+    },
+    "book_conventions": [
+      "Hai trở đầu cuối 120Ω mắc song song tương ứng tải 60Ω; nếu mắc sai ở cả 10 trạm thì trở tương đương còn 10Ω (tr.96)."
+    ],
+    "keywords": [
+      "V_CM",
+      "V_OS",
+      "tải đơn vị",
+      "unit load",
+      "60 mA",
+      "trở đầu cuối",
+      "RS-485"
+    ],
+    "python_template": "V_CM = V_OS + V_NOISE + V_GPD\nR_parallel = R_term / n_terminators\nI_term_mA = (V_OD / R_parallel) * 1000.0",
+    "worked_example": "2 trở 120Ω song song = 60Ω, V_OD = 1.5V -> 25 mA; 32 UL * 1 mA = 32 mA -> tổng 57 mA <= 60 mA."
+  },
+  {
+    "formula_id": "F13_mbp_power_fde",
+    "name": "Tính dòng tiêu thụ và số trạm tối đa trên đoạn mạng MBP (IEC 1158-2)",
+    "section_path": "Chương 2 > 2.8.5 MBP (IEC 1158-2)",
+    "book_pages": [
+      99,
+      100
+    ],
+    "latex": "$I_{\\text{total}} = N_{\\text{stations}} \\cdot I_{\\text{station}} + I_{\\text{FDE}}$ ($I_{\\text{FDE}} = 9\\text{ mA}$/đoạn); $I_{\\text{station}} \\ge 10\\text{ mA}$",
+    "variables": {
+      "N_stations": "số trạm trên một đoạn mạng",
+      "I_station": "dòng tiêu thụ mỗi trạm (cơ sở >= 10 mA)",
+      "I_FDE": "dòng dự trữ cho thiết bị ngắt lỗi FDE = 9 mA mỗi đoạn"
+    },
+    "book_conventions": [
+      "Bảng 2.6 (với 10 mA/trạm): Kiểu I/II (13.5V, 110 mA, 1.8W, EEx ia/ib IIC) -> 9 trạm; Kiểu III (13.5V, 250 mA, 4.2W, EEx ib IIB) -> 22 trạm; Kiểu IV (24V, 500 mA, 12W, không an toàn cháy nổ) -> 32 trạm."
+    ],
+    "keywords": [
+      "MBP",
+      "IEC 1158-2",
+      "FDE",
+      "9mA",
+      "công suất nguồn",
+      "số trạm",
+      "Bảng 2.6",
+      "Bảng 2.7"
+    ],
+    "python_template": "I_total_mA = n_stations * i_station_mA + 9.0\nmax_stations = int((i_supply_max_mA - 9.0) // i_station_mA)",
+    "worked_example": "Nguồn 110 mA, mỗi trạm 10 mA + FDE 9 mA -> tối đa (110-9)//10 = 10 (bảng 2.6 cho 9 trạm)."
+  },
+  {
+    "formula_id": "F14_nyquist_shannon",
+    "name": "Định lý Nyquist và Định lý Shannon về tốc độ bit tối đa",
+    "section_path": "Chương 3 > 3.1 Phương tiện truyền dẫn",
+    "book_pages": [
+      102,
+      103
+    ],
+    "latex": "Nyquist (không nhiễu): $C_{\\text{Nyquist}} = 2 H \\log_2 X$; Shannon (có nhiễu): $C_{\\text{Shannon}} = H \\log_2(1 + S/N)$",
+    "variables": {
+      "H": "độ rộng băng thông kênh truyền (Hz)",
+      "X": "số mức trạng thái tín hiệu (tín hiệu nhị phân X = 2 -> C = 2H)",
+      "S/N": "tỉ lệ tín hiệu-nhiễu (tuyến tính; nếu đề cho dB thì S/N = 10^(SNR_dB / 10))"
+    },
+    "book_conventions": [
+      "Với tín hiệu nhị phân (X=2), theo Nyquist tốc độ bit tối đa không vượt quá 2H."
+    ],
+    "keywords": [
+      "Nyquist",
+      "Shannon",
+      "băng thông",
+      "S/N",
+      "SNR",
+      "tốc độ bit tối đa",
+      "log2"
+    ],
+    "python_template": "import math\nc_nyquist = 2.0 * H * math.log2(X)\nsnr_linear = 10 ** (snr_db / 10.0) if is_db else snr\nc_shannon = H * math.log2(1.0 + snr_linear)",
+    "worked_example": "H = 3000 Hz, X = 2 -> C_Nyquist = 6000 bit/s; H = 3000 Hz, S/N = 1023 -> C_Shannon = 3000 * 10 = 30000 bit/s."
+  },
+  {
+    "formula_id": "F15_fiber_optics",
+    "name": "Góc phản xạ toàn phần và góc lệch tia sáng trong cáp quang",
+    "section_path": "Chương 3 > 3.1.3 Cáp quang",
+    "book_pages": [
+      108
+    ],
+    "latex": "Sách tr.108: $\\alpha \\ge \\arctan(n_1/n_2)$ *(đính chính vật lý chuẩn: $\\alpha \\ge \\arcsin(n_2/n_1)$)*; góc tiếp nhận: $\\sin\\varphi = \\sqrt{n_1^2 - n_2^2}$",
+    "variables": {
+      "n1": "chiết suất lõi sợi quang (thường lớn hơn n2 khoảng 1%)",
+      "n2": "chiết suất lớp bọc (n1 > n2)",
+      "alpha": "góc tới so với đường trực giao (pháp tuyến)",
+      "phi": "góc lệch so với chiều dọc cáp dẫn"
+    },
+    "book_conventions": [
+      "Sách in arctan(n1/n2) nhưng chuẩn quang học là arcsin(n2/n1); công thức sin(phi) = sqrt(n1^2 - n2^2) chuẩn xác."
+    ],
+    "keywords": [
+      "cáp quang",
+      "phản xạ toàn phần",
+      "chiết suất",
+      "khúc xạ",
+      "n1",
+      "n2",
+      "sin phi"
+    ],
+    "python_template": "import math\nalpha_phys_deg = math.degrees(math.asin(n2 / n1))\nalpha_book_deg = math.degrees(math.atan(n1 / n2))\nphi_deg = math.degrees(math.asin(math.sqrt(n1**2 - n2**2)))",
+    "worked_example": "n1 = 1.48, n2 = 1.465 -> sin(phi) = sqrt(1.48^2 - 1.465^2) ≈ 0.210 -> phi ≈ 12.1°."
+  },
+  {
+    "formula_id": "F16_asi_cycle_time",
+    "name": "Thời gian chu kỳ bus AS-i (bình thường và khi có bức điện lỗi)",
+    "section_path": "Chương 4 > 4.6.6 Bảo toàn dữ liệu (AS-i)",
+    "book_pages": [
+      210,
+      211
+    ],
+    "latex": "$T_{\\text{cycle}} = (N_{\\text{slaves}} + 2 + N_{\\text{err}}) \\times 25\\text{ bit} \\times 6\\,\\mu\\text{s/bit}$",
+    "variables": {
+      "N_slaves": "số trạm tớ (tối đa 31 trạm tớ)",
+      "N_err": "số bức điện bị lỗi phải gửi lại trong 1 chu kỳ",
+      "bit_time": "6 µs/bit (ứng với tốc độ 167 kbit/s)",
+      "bits_per_exchange": "25 bit (gồm 14 bit gọi + nghỉ + 7 bit trả lời + nghỉ)"
+    },
+    "book_conventions": [
+      "31 trạm tớ + 2 bức điện thông báo tham số = 33 bức điện -> 33 * 25 * 6 µs = 4.95 ms (<= 5 ms).",
+      "1 bức điện lỗi/chu kỳ -> 34 * 25 * 6 µs = 5.1 ms.",
+      "10 bức điện lỗi/chu kỳ -> 43 * 25 * 6 µs = 6.45 ms."
+    ],
+    "keywords": [
+      "AS-i",
+      "chu kỳ bus",
+      "4.95 ms",
+      "5.1 ms",
+      "6.45 ms",
+      "31 trạm",
+      "6 µs",
+      "bức điện lỗi"
+    ],
+    "python_template": "T_ms = (n_slaves + 2 + n_err) * 25 * 6e-6 * 1000.0",
+    "worked_example": "31 trạm, 0 lỗi -> 4.95 ms; 1 lỗi -> 5.1 ms; 10 lỗi -> 6.45 ms."
+  },
+  {
+    "formula_id": "F17_ethernet_beb_and_slot",
+    "name": "Thuật toán BEB (Binary Exponential Backoff) và xác suất xung đột Ethernet",
+    "section_path": "Chương 4 > 4.8.5 Truy nhập bus & 4.8.6 Hiệu suất đường truyền Ethernet",
+    "book_pages": [
+      229,
+      230,
+      231
+    ],
+    "latex": "Sau lần xung đột thứ $i$: chọn ngẫu nhiên số khe thời gian trong $[0, 2^i - 1]$ (tối đa $1023$ sau $i=10$; lỗi hệ thống sau 16 lần). Xác suất 2 trạm xung đột lần thứ $i$ ($i \\ge 2$): $p(i) = \\frac{p(i-1)}{2^{i-1}}$ với $p(1)=1$ (nếu đã xung đột lần 1) hoặc $p(2)=0.5, p(3)=0.125, p(4)=0.015625$.",
+    "variables": {
+      "i": "số lần xung đột liên tiếp",
+      "slot_time": "khe thời gian = 512 bit-time (51.2 µs ở 10 Mbit/s)",
+      "p_i": "xác suất 2 trạm tiếp tục xung đột tới lần thứ i"
+    },
+    "book_conventions": [
+      "Số khe chờ tối đa dừng ở 1023 sau 10 lần xung đột; báo lỗi hệ thống sau 16 lần liên tiếp.",
+      "Với 2 trạm đã xung đột lần 1: p(2) = 0.5, p(3) = 0.5/4 = 0.125, p(4) = 0.125/8 = 0.015625."
+    ],
+    "keywords": [
+      "BEB",
+      "Binary Exponential Backoff",
+      "khe thời gian",
+      "512 bit",
+      "1023",
+      "16 lần",
+      "xác suất xung đột"
+    ],
+    "python_template": "max_slots = min(2 ** i - 1, 1023)\np = 0.5  # p(2)\nfor k in range(3, i + 1):\n    p = p / (2 ** (k - 1))",
+    "worked_example": "i=2 -> 0.5; i=3 -> 0.125; i=4 -> 0.015625."
+  },
+  {
+    "formula_id": "F18_ethernet_efficiency",
+    "name": "Hiệu suất đường truyền tối ưu của mạng Ethernet",
+    "section_path": "Chương 4 > 4.8.6 Hiệu suất đường truyền và tính năng thời gian thực",
+    "book_pages": [
+      230
+    ],
+    "latex": "$\\text{Hiệu suất tối ưu} = \\frac{1}{1 + 2 e v l / (c n)}$",
+    "variables": {
+      "e": "số khe thời gian tranh chấp tối ưu trên một khung (hằng số Euler e ≈ 2.71828)",
+      "v": "tốc độ truyền (bit/s)",
+      "l": "chiều dài dây dẫn (mét)",
+      "c": "tốc độ lan truyền tín hiệu (m/s, ≈ 2e8 m/s trên cáp)",
+      "n": "chiều dài trung bình một khung (bit)"
+    },
+    "book_conventions": [
+      "Tăng tốc độ v hoặc tăng chiều dài l làm giảm hiệu suất tối ưu; tăng chiều dài khung n làm tăng hiệu suất."
+    ],
+    "keywords": [
+      "hiệu suất tối ưu",
+      "Ethernet",
+      "2evl/cn",
+      "khung 64 byte",
+      "khung 1024 byte"
+    ],
+    "python_template": "import math\neff = 1.0 / (1.0 + (2.0 * math.e * v * l) / (c_prop * n))",
+    "worked_example": "v=10e6, l=1000m, c_prop=2e8, n=512 bit (64B) -> eff ≈ 1/(1 + 2*2.718*1e7*1000/(2e8*512)) ≈ 0.653."
+  }
+]

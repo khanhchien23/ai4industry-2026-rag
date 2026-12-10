@@ -1,0 +1,58 @@
+# Cấu hình Production chuẩn BTC cho `docker-compose up -d` (Port 9005)
+# Tự động thích nghi theo VRAM GPU của server BTC (Auto-Adaptive VRAM):
+#   - Nếu GPU >= 14GB VRAM (T4 16GB / P100 16GB / L4 24GB / RTX 3090/4090 / A100):
+#       Qwen/Qwen3.5-4B chạy full bfloat16/float16 + Embedding & Reranker trên CUDA (~11GB VRAM)
+#   - Nếu GPU 8GB–12GB VRAM (vd: RTX 4060 8GB local):
+#       Qwen/Qwen3.5-4B tự động chuyển 4-bit NF4 + Embedding trên CPU + Reranker FP16 CUDA (~4.8GB VRAM)
+
+paths:
+  preprocessed_dir: "data/preprocessed"
+  chunked_dir: "data/chunked"
+  indices_dir: "indices"
+
+embedding:
+  model_name: "AITeamVN/Vietnamese_Embedding_v2"
+  max_seq_length: 2048
+  build_device: "cuda"
+  query_device: "auto"
+  batch_size: 32
+  local_files_only: false
+
+reranker:
+  enabled: true
+  model_name: "AITeamVN/Vietnamese_Reranker"
+  max_length: 1024
+  device: "auto"
+  use_fp16: true
+  batch_size: 16
+  local_files_only: false
+
+retrieval:
+  dense_top_k: 25
+  bm25_top_k: 25
+  option_probe_top_k: 5
+  rrf_k: 60
+  rrf_weight_dense: 1.0
+  rrf_weight_bm25: 1.0
+  formula_boost: 0.35
+  rerank_candidates: 25
+  final_top_children: 6
+  max_context_tokens: 3400
+  large_table_parent_threshold: 900
+
+llm:
+  backend: "hf_local"
+  model_name: "Qwen/Qwen3.5-4B"
+  dtype: "bfloat16"
+  load_in_4bit: "auto"      # Tự động chọn BF16/FP16 (>=14GB VRAM) hoặc 4-bit NF4 (<14GB VRAM)
+  temperature: 0.0
+  max_new_tokens: 640
+  enable_thinking: false    # Tắt thinking cho tốc độ nhanh & JSON ổn định
+  local_files_only: false
+  timeout_seconds: 60
+
+reasoning:
+  enable_python_sandbox: true
+  python_timeout_seconds: 2.0
+  enable_self_consistency_on_low_conf: false
+  hard_watchdog_seconds: 75

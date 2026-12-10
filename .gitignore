@@ -1,0 +1,25 @@
+# Secrets & local environment
+.env
+.env.*
+
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+
+# Raw OCR scratch data (~95 MB) & Kaggle staging/extracted copies
+data/ocr/
+.kaggle_stage/
+data/eval/kaggle_out/project/
+data/eval/kaggle_out/*.log
+
+# Local transient outputs & logs
+eval_e2e_report.json
+*.log
+.DS_Store
+Thumbs.db

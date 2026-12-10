@@ -1,0 +1,11 @@
+.venv/
+.git/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.env
+data/ocr/
+.kaggle_stage/
+eval_e2e_report.json
+*.log

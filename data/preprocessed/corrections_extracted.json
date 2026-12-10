@@ -1,0 +1,532 @@
+[
+  {
+    "id": "C001",
+    "pdf_page": 50,
+    "book_page": 35,
+    "section": "2.4.2",
+    "group": "typo_applied",
+    "original_snippet": "diconnect.ind",
+    "correction_text": "diconnect.ind => disconnect.ind (typo_ocr_book)",
+    "standard_keywords": [
+      "disconnect.ind"
+    ]
+  },
+  {
+    "id": "C002",
+    "pdf_page": 50,
+    "book_page": 35,
+    "section": "2.4.2",
+    "group": "typo_applied",
+    "original_snippet": "diconnect.ind",
+    "correction_text": "diconnect.ind => disconnect.ind (typo_ocr_book)",
+    "standard_keywords": [
+      "disconnect.ind"
+    ]
+  },
+  {
+    "id": "C003",
+    "pdf_page": 51,
+    "book_page": 36,
+    "section": "2.4.2",
+    "group": "substantive_note",
+    "original_snippet": "ỉ 4 hoặc 8 bit (tương ứng với 32 hoặc 256 địa chỉ khác nhau) [Đính chính: 4 bit cho 2^4 = 16 địa chỉ, không phải 32; 8 bit cho 256 địa chỉ là đúng], ô này có chiều dài là 8 hoặc 16 bit.",
+    "correction_text": "4 bit cho 2^4 = 16 địa chỉ, không phải 32; 8 bit cho 256 địa chỉ là đúng",
+    "standard_keywords": [
+      "4 bit = 16 địa chỉ",
+      "2^4 = 16"
+    ]
+  },
+  {
+    "id": "C004",
+    "pdf_page": 64,
+    "book_page": 49,
+    "section": "2.4.5",
+    "group": "substantive_note",
+    "original_snippet": "vụ có nối.  Bên cạnh TCP, giao thức UDP (User Data Protocol) [Đính chính: UDP = User Datagram Protocol] cũng được sử dụng cho lớp vận chuyển. K",
+    "correction_text": "UDP = User Datagram Protocol",
+    "standard_keywords": [
+      "UDP",
+      "User Datagram Protocol"
+    ]
+  },
+  {
+    "id": "C005",
+    "pdf_page": 66,
+    "book_page": 51,
+    "section": "2.4.6",
+    "group": "substantive_note",
+    "original_snippet": "diễn dữ liệu ASN.1 (Abstract Notation Number One - ISO 8824) [Đính chính: ASN.1 = Abstract Syntax Notation One] để đặc tả cấu trúc các thông báo.  Ngoà",
+    "correction_text": "ASN.1 = Abstract Syntax Notation One",
+    "standard_keywords": [
+      "ASN.1",
+      "Abstract Syntax Notation One"
+    ]
+  },
+  {
+    "id": "C006",
+    "pdf_page": 68,
+    "book_page": 53,
+    "section": "2.4.6",
+    "group": "typo_applied",
+    "original_snippet": "Identity [Đính chính: Identify]",
+    "correction_text": "Identity [Đính chính: Identify] => Identify (typo_service_name)",
+    "standard_keywords": [
+      "Identify"
+    ]
+  },
+  {
+    "id": "C007",
+    "pdf_page": 75,
+    "book_page": 60,
+    "section": "2.5.4",
+    "group": "substantive_note",
+    "original_snippet": "eo thứ tự địa chỉ), ta nói tới Token Bus (chuẩn IEEE 802.5). [Đính chính: sách đảo số hiệu chuẩn: Token Ring là IEEE 802.5, Token Bus là IEEE 802.4] Trong mỗi trường hợp đều hình thành một",
+    "correction_text": "sách đảo số hiệu chuẩn: Token Ring là IEEE 802.5, Token Bus là IEEE 802.4",
+    "standard_keywords": [
+      "Token Ring IEEE 802.5",
+      "Token Bus IEEE 802.4"
+    ]
+  },
+  {
+    "id": "C008",
+    "pdf_page": 87,
+    "book_page": 72,
+    "section": "2.6.3",
+    "group": "substantive_note",
+    "original_snippet": "lỗi nằm khác hàng và khác cột sẽ phát hiện được và sửa được. [Đính chính: hai bit lỗi khác hàng, khác cột chỉ phát hiện được, KHÔNG sửa được, vì lỗi ở (h1,c1),(h2,c2) làm sai parity đúng các hàng/cột như lỗi ở (h1,c2),(h2,c1)] Tuy nhiên, nếu hai bit bị lỗi lại nằm c",
+    "correction_text": "hai bit lỗi khác hàng, khác cột chỉ phát hiện được, KHÔNG sửa được, vì lỗi ở (h1,c1),(h2,c2) làm sai parity đúng các hàng/cột như lỗi ở (h1,c2),(h2,c1)",
+    "standard_keywords": [
+      "Parity 2 chiều",
+      "HD=4",
+      "chỉ sửa được 1 bit lỗi"
+    ]
+  },
+  {
+    "id": "C009",
+    "pdf_page": 87,
+    "book_page": 72,
+    "section": "2.6.3",
+    "group": "substantive_note",
+    "original_snippet": "3 bit bị đảo, bên nhận vẫn chắc chắn phát hiện được có lỗi. [Đính chính: bảng minh họa đầu tiên bên dưới thực ra giống hệt bảng ví dụ 4 bit lỗi; mọi parity hàng/cột đều thỏa nên bảng này không minh họa được trường hợp 3 bit lỗi. Nhận định 3 bit lỗi luôn phát hiện được vẫn đúng] Tuy nhiên, một điều rất thú vị là ở đây",
+    "correction_text": "bảng minh họa đầu tiên bên dưới thực ra giống hệt bảng ví dụ 4 bit lỗi; mọi parity hàng/cột đều thỏa nên bảng này không minh họa được trường hợp 3 bit lỗi. Nhận định 3 bit lỗi luôn phát hiện được vẫn đúng",
+    "standard_keywords": [
+      "Parity 2 chiều",
+      "HD=4",
+      "chỉ sửa được 1 bit lỗi"
+    ]
+  },
+  {
+    "id": "C010",
+    "pdf_page": 113,
+    "book_page": 98,
+    "section": "2.8.5",
+    "group": "typo_applied",
+    "original_snippet": "Physikalische Technische Bundesanstalt [Đính chính: Physikalisch-Technische Bundesanstalt]",
+    "correction_text": "Physikalische Technische Bundesanstalt [Đính chính: Physikalisch-Technische Bundesanstalt] => Physikalisch-Technische Bundesanstalt (typo_german_name)",
+    "standard_keywords": [
+      "Physikalisch-Technische Bundesanstalt"
+    ]
+  },
+  {
+    "id": "C011",
+    "pdf_page": 118,
+    "book_page": 103,
+    "section": "3.1",
+    "group": "substantive_note",
+    "original_snippet": "g truyền hình (TV), vi sóng (microwave), tia hồng ngoại (UV) [Đính chính: hồng ngoại là IR (infrared); UV là tia cực tím].  Dải tần của một số phương tiện truyền",
+    "correction_text": "hồng ngoại là IR (infrared); UV là tia cực tím",
+    "standard_keywords": [
+      "tia hồng ngoại IR",
+      "infrared",
+      "UV tia cực tím"
+    ]
+  },
+  {
+    "id": "C012",
+    "pdf_page": 123,
+    "book_page": 108,
+    "section": "3.1.3",
+    "group": "substantive_note",
+    "original_snippet": "kiện:  \\[ \\alpha \\ge \\arctan\\left(\\frac{n_1}{n_2}\\right) \\]  [Đính chính: điều kiện phản xạ toàn phần đúng là \\( \\sin\\alpha \\ge n_2/n_1 \\), tức \\( \\alpha \\ge \\arcsin(n_2/n_1) \\), không phải \\( \\arctan(n_1/n_2) \\)]  với \\(\\alpha\\) là góc lệch của tia ánh",
+    "correction_text": "điều kiện phản xạ toàn phần đúng là $\\sin\\alpha \\ge n_2/n_1$, tức $\\alpha \\ge \\arcsin(n_2/n_1)$, không phải $\\arctan(n_1/n_2)$",
+    "standard_keywords": [
+      "phản xạ toàn phần",
+      "arcsin(n2/n1)",
+      "sin alpha >= n2/n1"
+    ]
+  },
+  {
+    "id": "C013",
+    "pdf_page": 126,
+    "book_page": 111,
+    "section": "3.1.4",
+    "group": "typo_applied",
+    "original_snippet": "UTSM [Đính chính: UMTS]",
+    "correction_text": "UTSM [Đính chính: UMTS] => UMTS (typo_acronym)",
+    "standard_keywords": [
+      "UMTS"
+    ]
+  },
+  {
+    "id": "C014",
+    "pdf_page": 153,
+    "book_page": 138,
+    "section": "4.1.2",
+    "group": "substantive_note",
+    "original_snippet": "g là đôi dây xoắn STP với trở đầu cuối dạng RC (100Ω và 2μF) [Đính chính: bộ kết thúc MBP theo IEC 61158-2 là R = 100 Ω nối tiếp C = 1 µF]. Số lượng trạm tối đa trong một đoạn là",
+    "correction_text": "bộ kết thúc MBP theo IEC 61158-2 là R = 100 Ω nối tiếp C = 1 µF",
+    "standard_keywords": [
+      "MBP IEC 61158-2",
+      "100 Ohm",
+      "1 uF"
+    ]
+  },
+  {
+    "id": "C015",
+    "pdf_page": 164,
+    "book_page": 149,
+    "section": "4.1.6",
+    "group": "typo_applied",
+    "original_snippet": "Identity [Đính chính: Identify]",
+    "correction_text": "Identity [Đính chính: Identify] => Identify (typo_service_name)",
+    "standard_keywords": [
+      "Identify"
+    ]
+  },
+  {
+    "id": "C016",
+    "pdf_page": 164,
+    "book_page": 149,
+    "section": "4.1.6",
+    "group": "typo_applied",
+    "original_snippet": "TerminateUploadSegment [Đính chính: TerminateUploadSequence]",
+    "correction_text": "TerminateUploadSegment [Đính chính: TerminateUploadSequence] => TerminateUploadSequence (typo_service_name)",
+    "standard_keywords": [
+      "TerminateUploadSequence"
+    ]
+  },
+  {
+    "id": "C017",
+    "pdf_page": 181,
+    "book_page": 166,
+    "section": "4.2.4",
+    "group": "typo_applied",
+    "original_snippet": "bit ARC đầu tiên (ARC slot) [Đính chính: ACK, ACK slot]",
+    "correction_text": "bit ARC đầu tiên (ARC slot) [Đính chính: ACK, ACK slot] => bit ACK đầu tiên (ACK slot) (typo_acronym)",
+    "standard_keywords": [
+      "bit ACK đầu tiên (ACK slot)"
+    ]
+  },
+  {
+    "id": "C018",
+    "pdf_page": 181,
+    "book_page": 166,
+    "section": "4.2.4",
+    "group": "typo_applied",
+    "original_snippet": "bit ARC [Đính chính: ACK]",
+    "correction_text": "bit ARC [Đính chính: ACK] => bit ACK (typo_acronym)",
+    "standard_keywords": [
+      "bit ACK"
+    ]
+  },
+  {
+    "id": "C019",
+    "pdf_page": 184,
+    "book_page": 169,
+    "section": "4.2.6",
+    "group": "substantive_note",
+    "original_snippet": "một thông báo • Phát hiện được các lỗi có số bit lỗi là chẵn [Đính chính: là LẺ: CAN phát hiện mọi lỗi có số bit lỗi lẻ] • Tỉ lệ lỗi còn lại (xác suất một thông",
+    "correction_text": "là LẺ: CAN phát hiện mọi lỗi có số bit lỗi lẻ",
+    "standard_keywords": [
+      "CAN phát hiện lỗi số bit lẻ",
+      "odd number of bit errors"
+    ]
+  },
+  {
+    "id": "C020",
+    "pdf_page": 185,
+    "book_page": 170,
+    "section": "4.2.8",
+    "group": "typo_applied",
+    "original_snippet": "mục 3.3 [Đính chính: mục 4.3]",
+    "correction_text": "mục 3.3 [Đính chính: mục 4.3] => mục 4.3 (wrong_cross_ref)",
+    "standard_keywords": [
+      "mục 4.3"
+    ]
+  },
+  {
+    "id": "C021",
+    "pdf_page": 187,
+    "book_page": 172,
+    "section": "4.2.8",
+    "group": "typo_applied",
+    "original_snippet": "SDA [Đính chính: SDS]",
+    "correction_text": "SDA [Đính chính: SDS] => SDS (typo_acronym)",
+    "standard_keywords": [
+      "SDS"
+    ]
+  },
+  {
+    "id": "C022",
+    "pdf_page": 193,
+    "book_page": 178,
+    "section": "4.3.5",
+    "group": "substantive_note",
+    "original_snippet": "báo | ID thông báo | ID thông báo | ID thông báo | 70C - 7EF [Đính chính: 7C0 - 7EF] | Nhóm 4 | | 1 | 1 | 1 | 1 | 1 | 1 | 1",
+    "correction_text": "7C0 - 7EF",
+    "standard_keywords": [
+      "DeviceNet nhóm 4",
+      "7C0 - 7EF"
+    ]
+  },
+  {
+    "id": "C023",
+    "pdf_page": 197,
+    "book_page": 182,
+    "section": "4.4.1",
+    "group": "substantive_note",
+    "original_snippet": "ển cấp thấp như TCP/IP, MAP (Manufacturing Message Protocol) [Đính chính: MAP = Manufacturing Automation Protocol; Manufacturing Message Specification là MMS], Modbus Plus và ngay cả qua đường truyề",
+    "correction_text": "MAP = Manufacturing Automation Protocol; Manufacturing Message Specification là MMS",
+    "standard_keywords": [
+      "MAP",
+      "Manufacturing Automation Protocol",
+      "MMS"
+    ]
+  },
+  {
+    "id": "C024",
+    "pdf_page": 201,
+    "book_page": 186,
+    "section": "4.4.3",
+    "group": "typo_applied",
+    "original_snippet": "Mã LCR [Đính chính: LRC]",
+    "correction_text": "Mã LCR [Đính chính: LRC] => Mã LRC (typo_acronym)",
+    "standard_keywords": [
+      "Mã LRC"
+    ]
+  },
+  {
+    "id": "C025",
+    "pdf_page": 201,
+    "book_page": 186,
+    "section": "4.4.3",
+    "group": "typo_applied",
+    "original_snippet": "→ Mã LCR (2 ký tự)",
+    "correction_text": "→ Mã LCR (2 ký tự) => → Mã LRC (2 ký tự) (typo_reverted_fix)",
+    "standard_keywords": [
+      "→ Mã LRC (2 ký tự)"
+    ]
+  },
+  {
+    "id": "C026",
+    "pdf_page": 209,
+    "book_page": 194,
+    "section": "4.5.2",
+    "group": "typo_applied",
+    "original_snippet": "Aplication Programming Interface",
+    "correction_text": "Aplication Programming Interface => Application Programming Interface (typo_ocr_book)",
+    "standard_keywords": [
+      "Application Programming Interface"
+    ]
+  },
+  {
+    "id": "C027",
+    "pdf_page": 223,
+    "book_page": 208,
+    "section": "4.6.5",
+    "group": "substantive_note",
+    "original_snippet": "| A1 | A0 | 0 | D3 | D2 | D1 | D0 | P | 1 | > | Đặt tham số [Đính chính: bit I4 (bit thứ 8) phải là 1; sách in 0 nên trùng lệnh Trao đổi dữ liệu] | 0 | 0 | A4 | A3 | A2 | A1 | A0 | 0 |",
+    "correction_text": "bit I4 (bit thứ 8) phải là 1; sách in 0 nên trùng lệnh Trao đổi dữ liệu",
+    "standard_keywords": [
+      "AS-i Đặt tham số",
+      "Write_Parameter",
+      "I4 = 1"
+    ]
+  },
+  {
+    "id": "C028",
+    "pdf_page": 226,
+    "book_page": 211,
+    "section": "4.6.7",
+    "group": "typo_applied",
+    "original_snippet": "chu kỳ bit [Đính chính: chu kỳ bus]",
+    "correction_text": "chu kỳ bit [Đính chính: chu kỳ bus] => chu kỳ bus (typo_term)",
+    "standard_keywords": [
+      "chu kỳ bus"
+    ]
+  },
+  {
+    "id": "C029",
+    "pdf_page": 242,
+    "book_page": 227,
+    "section": "4.8.3",
+    "group": "typo_applied",
+    "original_snippet": "NetBUI [Đính chính: NetBEUI]",
+    "correction_text": "NetBUI [Đính chính: NetBEUI] => NetBEUI (typo_acronym)",
+    "standard_keywords": [
+      "NetBEUI"
+    ]
+  },
+  {
+    "id": "C030",
+    "pdf_page": 247,
+    "book_page": 232,
+    "section": "4.8.8",
+    "group": "typo_applied",
+    "original_snippet": "xem 3.4 [Đính chính: mục 3.5]",
+    "correction_text": "xem 3.4 [Đính chính: mục 3.5] => xem 3.5 (wrong_cross_ref)",
+    "standard_keywords": [
+      "xem 3.5"
+    ]
+  },
+  {
+    "id": "C031",
+    "pdf_page": 247,
+    "book_page": 232,
+    "section": "4.8.8",
+    "group": "typo_applied",
+    "original_snippet": "Một bộ lặp [Đính chính: bộ chuyển mạch]",
+    "correction_text": "Một bộ lặp [Đính chính: bộ chuyển mạch] => Một bộ chuyển mạch (typo_term_switch)",
+    "standard_keywords": [
+      "Một bộ chuyển mạch"
+    ]
+  },
+  {
+    "id": "C032",
+    "pdf_page": 247,
+    "book_page": 232,
+    "section": "4.8.8",
+    "group": "typo_applied",
+    "original_snippet": "Một bộ lặp [Đính chính: bộ chuyển mạch]",
+    "correction_text": "Một bộ lặp [Đính chính: bộ chuyển mạch] => Một bộ chuyển mạch (typo_term_switch)",
+    "standard_keywords": [
+      "Một bộ chuyển mạch"
+    ]
+  },
+  {
+    "id": "C033",
+    "pdf_page": 247,
+    "book_page": 232,
+    "section": "4.8.8",
+    "group": "typo_applied",
+    "original_snippet": "**[Sơ đồ] Hình 4.45: Sử dụng bộ lặp trong mạng LAN 802.3 chuyển mạch** [Đính chính: bộ chuyển mạch (switch), không phải bộ lặp]",
+    "correction_text": "**[Sơ đồ] Hình 4.45: Sử dụng bộ lặp trong mạng LAN 802.3 chuyển mạch** [Đính chính: bộ chuyển mạch (switch), không phải bộ lặp] => **[Sơ đồ] Hình 4.45: Sử dụng bộ chuyển mạch (switch) trong mạng LAN 802.3 chuyển mạch** (typo_term_switch_caption)",
+    "standard_keywords": [
+      "**[Sơ đồ] Hình 4.45: Sử dụng bộ chuyển mạch (switch) trong mạng LAN 802.3 chuyển mạch**"
+    ]
+  },
+  {
+    "id": "C034",
+    "pdf_page": 249,
+    "book_page": 234,
+    "section": "4.8.9",
+    "group": "substantive_note",
+    "original_snippet": "ụng các giao thức chuẩn DHCP (Dynamic Host Control Protocol) [Đính chính: DHCP = Dynamic Host Configuration Protocol] và IP (Internet Protocol) cũng như chức",
+    "correction_text": "DHCP = Dynamic Host Configuration Protocol",
+    "standard_keywords": [
+      "DHCP",
+      "Dynamic Host Configuration Protocol"
+    ]
+  },
+  {
+    "id": "C035",
+    "pdf_page": 250,
+    "book_page": 235,
+    "section": "4.8.9",
+    "group": "substantive_note",
+    "original_snippet": "ontrol Protocol (Giao thức điều khiển cấp phát địa chỉ động) [Đính chính: DHCP = Dynamic Host Configuration Protocol] > - SNTP: Simple Network Time Protocol",
+    "correction_text": "DHCP = Dynamic Host Configuration Protocol",
+    "standard_keywords": [
+      "DHCP",
+      "Dynamic Host Configuration Protocol"
+    ]
+  },
+  {
+    "id": "C036",
+    "pdf_page": 265,
+    "book_page": 250,
+    "section": "5.3.2",
+    "group": "typo_applied",
+    "original_snippet": "an hoàn hệ thống",
+    "correction_text": "an hoàn hệ thống => an toàn hệ thống (typo_ocr_book)",
+    "standard_keywords": [
+      "an toàn hệ thống"
+    ]
+  },
+  {
+    "id": "C037",
+    "pdf_page": 265,
+    "book_page": 250,
+    "section": "5.3.2",
+    "group": "typo_applied",
+    "original_snippet": "COM/COM [Đính chính: COM/DCOM]",
+    "correction_text": "COM/COM [Đính chính: COM/DCOM] => COM/DCOM (typo_acronym)",
+    "standard_keywords": [
+      "COM/DCOM"
+    ]
+  },
+  {
+    "id": "C038",
+    "pdf_page": 267,
+    "book_page": 252,
+    "section": "5.3.2",
+    "group": "typo_applied",
+    "original_snippet": "1988b [Đính chính: 1998b]",
+    "correction_text": "1988b [Đính chính: 1998b] => 1998b (typo_year)",
+    "standard_keywords": [
+      "1998b"
+    ]
+  },
+  {
+    "id": "C039",
+    "pdf_page": 271,
+    "book_page": 256,
+    "section": "Danh mục thuật ngữ",
+    "group": "typo_applied",
+    "original_snippet": ", 45 Manchester, 79 MAP (Manufactoring Automation  Protocol) [Đính chính: Manufacturing Automation Protocol], 50 MMS (Manufactoring Message  Specifi",
+    "correction_text": "Manufacturing Automation Protocol",
+    "standard_keywords": [
+      "UDP",
+      "User Datagram Protocol"
+    ]
+  },
+  {
+    "id": "C040",
+    "pdf_page": 271,
+    "book_page": 256,
+    "section": "Danh mục thuật ngữ",
+    "group": "typo_applied",
+    "original_snippet": "ion Protocol], 50 MMS (Manufactoring Message  Specification) [Đính chính: Manufacturing Message Specification], 36, 50, 125, 144 Modbus, 182 Modbus Pl",
+    "correction_text": "Manufacturing Message Specification",
+    "standard_keywords": [
+      "UDP",
+      "User Datagram Protocol"
+    ]
+  },
+  {
+    "id": "C041",
+    "pdf_page": 271,
+    "book_page": 256,
+    "section": "Danh mục thuật ngữ",
+    "group": "typo_applied",
+    "original_snippet": "ình lớp, 38 MPS (Manufactoring  Periodic/aperiodic Services) [Đính chính: Manufacturing Periodic/aperiodic Services], 51 MTBF (Mean Time Between  Failures),",
+    "correction_text": "Manufacturing Periodic/aperiodic Services",
+    "standard_keywords": [
+      "UDP",
+      "User Datagram Protocol"
+    ]
+  },
+  {
+    "id": "C042",
+    "pdf_page": 271,
+    "book_page": 256,
+    "section": "Danh mục thuật ngữ",
+    "group": "substantive_note",
+    "original_snippet": "Receiver/Transmitter), 37, 113 UDP (User Data Protocol), 49 [Đính chính: User Datagram Protocol] UTP (Unshielded Twisted Pair), 104,  10",
+    "correction_text": "User Datagram Protocol",
+    "standard_keywords": [
+      "UDP",
+      "User Datagram Protocol"
+    ]
+  }
+]

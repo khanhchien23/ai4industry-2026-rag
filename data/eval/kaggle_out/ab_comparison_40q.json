@@ -1,0 +1,2554 @@
+{
+  "models": [
+    {
+      "model_name": "Qwen/Qwen3-4B-Instruct-2507",
+      "runtime": {
+        "backend": "hf_local",
+        "model_name": "Qwen/Qwen3-4B-Instruct-2507",
+        "enable_thinking": false,
+        "active_precision": "float16",
+        "gpu_name": "Tesla T4",
+        "gpu_vram_total_gb": 14.56
+      },
+      "load_seconds": 57.94,
+      "peak_vram_gb": 12.52,
+      "total_questions": 40,
+      "correct": 34,
+      "accuracy_pct": 85.0,
+      "retrieval_recall_pct": 100.0,
+      "calc_sandbox_ok": "11/11",
+      "parse_warnings": 5,
+      "avg_llm_ms": 49471.9,
+      "p50_llm_ms": 47938.2,
+      "avg_e2e_ms": 50109.8,
+      "p50_e2e_ms": 48444.1,
+      "p95_e2e_ms": 85404.2,
+      "max_e2e_ms": 87909.8,
+      "by_category": {
+        "Calculation": {
+          "total": 10,
+          "correct": 9,
+          "accuracy_pct": 90.0
+        },
+        "Lookup_Concept": {
+          "total": 6,
+          "correct": 5,
+          "accuracy_pct": 83.3
+        },
+        "Lookup_Figure": {
+          "total": 1,
+          "correct": 1,
+          "accuracy_pct": 100.0
+        },
+        "Lookup_Spec": {
+          "total": 3,
+          "correct": 3,
+          "accuracy_pct": 100.0
+        },
+        "Lookup_Table": {
+          "total": 5,
+          "correct": 4,
+          "accuracy_pct": 80.0
+        },
+        "Lookup_VocabMismatch": {
+          "total": 1,
+          "correct": 1,
+          "accuracy_pct": 100.0
+        },
+        "MultiEntity_Compare": {
+          "total": 4,
+          "correct": 4,
+          "accuracy_pct": 100.0
+        },
+        "MultiSelect": {
+          "total": 4,
+          "correct": 3,
+          "accuracy_pct": 75.0
+        },
+        "Negation_Trap": {
+          "total": 4,
+          "correct": 2,
+          "accuracy_pct": 50.0
+        },
+        "TrueFalse": {
+          "total": 2,
+          "correct": 2,
+          "accuracy_pct": 100.0
+        }
+      },
+      "results": [
+        {
+          "id": "Q01_slide5_10base_t",
+          "chapter": "Ch4",
+          "category": "Lookup_VocabMismatch",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Bảng 4.10: 10BASE-T | Đôi dây xoắn | 100 m",
+          "option_analysis": {
+            "A": "Sai - 10BASE-T không sử dụng cáp đồng trục mỏng, chiều dài 185 m không được đề cập trong tài liệu",
+            "B": "Đúng - 10BASE-T sử dụng cáp đôi dây xoắn với chiều dài tối đa 100 m",
+            "C": "Sai - 10BASE-F là cáp quang, không phải 10BASE-T",
+            "D": "Sai - 10BASE5 là cáp đồng trục dày, chiều dài 500 m, không phải 10BASE-T"
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 2226.5,
+            "rerank_ms": 605.7,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 2835.4,
+            "llm_ms": 43522.4,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 46357.8
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q02_rs485_compare",
+          "chapter": "Ch2",
+          "category": "MultiEntity_Compare",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.5,
+          "evidence": "",
+          "option_analysis": {},
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 92.5,
+            "rerank_ms": 515.0,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 608.5,
+            "llm_ms": 84795.7,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 85404.2
+          },
+          "parse_warning": "json_parse_failed;regex_fallback"
+        },
+        {
+          "id": "Q03_table44_ff_merged",
+          "chapter": "Ch4",
+          "category": "Lookup_Table",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo Bảng 4.4, các dịch vụ Event Management bao gồm: EventNotification, AcknowledgeEventNotification và AlterEventConditionMonitoring (trang 149).",
+          "option_analysis": {
+            "A": "Sai - Context Management bao gồm Initiate, Abort, Reject (trang 149), không có các dịch vụ liên quan đến sự kiện.",
+            "B": "Sai - Variable Access bao gồm các dịch vụ như Read, Write, InformationReport, không liên quan đến sự kiện.",
+            "C": "Đúng - Event Management chính là nhóm dịch vụ chứa EventNotification, AcknowledgeEventNotification và AlterEventConditionMonitoring (trang 149).",
+            "D": "Sai - Domain Management bao gồm các dịch vụ liên quan đến truyền tải dữ liệu giữa domain và server, không liên quan đến sự kiện."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 40.5,
+            "rerank_ms": 399.3,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 440.6,
+            "llm_ms": 25423.1,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 25863.7
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q04_modbus_fc16",
+          "chapter": "Ch4",
+          "category": "Lookup_Table",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo Bảng 4.8, mã hàm 16 là 'Preset Multiple Registers' (Ghi nhiều thanh ghi).",
+          "option_analysis": {
+            "A": "Sai - mã hàm 03 thực hiện chức năng 'Read Holding Registers' (Đọc các thanh ghi lưu trữ)",
+            "B": "Đúng - mã hàm 16 thực hiện chức năng 'Preset Multiple Registers' (Ghi nhiều thanh ghi)",
+            "C": "Sai - mã hàm 01 thực hiện chức năng 'Read Coil Status' (Đọc trạng thái các cuộn dây)",
+            "D": "Sai - mã hàm 06 thực hiện chức năng 'Preset Single Register' (Ghi một thanh ghi)"
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 43.4,
+            "rerank_ms": 681.4,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 725.8,
+            "llm_ms": 25711.0,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 26436.8
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q05_can_frame_id",
+          "chapter": "Ch4",
+          "category": "Lookup_Figure",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Tài liệu tham khảo 2: 'Mỗi bức điện sẽ có một ô chứa căn cước của đối tượng với chiều dài 11 bit (dạng khung chuẩn theo CAN2.0A, Standard Frames) hoặc 29 bit (dạng khung mở rộng theo CAN2.0B, Extended Frames).' (Trang 164-165); Tài liệu tham khảo 4: '4 loại khung: DATA FRAME (0–8 byte dữ liệu), REMOTE FRAME, ERROR FRAME, OVERLOAD FRAME; mã hóa NRZ + nhồi bit sau 5 bit giống nhau' và 'mã căn cước dài 11 bit (dạng khung chuẩn theo CAN2.0A)' (Trang 161-172). Ô phân xử có chiều dài 12 bit đối với dạng khung chuẩn (CAN2.0A), trong đó bit cuối cùng là bit RTR (Remote Transmission Request). Do đó, ô phân xử bao gồm 12 bit (11 bit định danh + 1 bit RTR).",
+          "option_analysis": {
+            "A": "Sai - định danh trong CAN 2.0A là 11 bit, không phải 8 bit; ô phân xử là 12 bit, không phải 9 bit",
+            "B": "Đúng - định danh 11 bit (theo CAN2.0A), ô phân xử gồm 12 bit (11 bit định danh + 1 bit RTR)",
+            "C": "Sai - 29 bit là độ dài định danh trong CAN2.0B (mở rộng), không phải trong CAN2.0A",
+            "D": "Sai - định danh không phải 16 bit, ô phân xử không phải 17 bit"
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 56.6,
+            "rerank_ms": 462.6,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 520.3,
+            "llm_ms": 55765.7,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 56286.0
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q06_profibus_negation",
+          "chapter": "Ch4",
+          "category": "Negation_Trap",
+          "expected": "C",
+          "predicted": "A",
+          "correct": false,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.5,
+          "evidence": "",
+          "option_analysis": {},
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 74.6,
+            "rerank_ms": 520.0,
+            "pack_ms": 0.5,
+            "total_retrieval_ms": 595.8,
+            "llm_ms": 87314.0,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 87909.8
+          },
+          "parse_warning": "json_parse_failed;default_fallback"
+        },
+        {
+          "id": "Q07_calc_efficiency",
+          "chapter": "Ch2",
+          "category": "Calculation",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.95,
+          "evidence": "Công thức, phép tính và kết quả Python",
+          "option_analysis": {
+            "A": "Không khớp với kết quả",
+            "B": "Khớp với kết quả",
+            "C": "Không khớp với kết quả",
+            "D": "Không khớp với kết quả"
+          },
+          "python_code": "m = 8\nn = 19\np = 0.001\nE = m * ((1.0 - p) ** n) / n\nresult = E\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 0.41312422520606273 | stdout = 0.41312422520606273",
+          "timings_ms": {
+            "hybrid_search_ms": 54.3,
+            "rerank_ms": 423.9,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 479.2,
+            "llm_ms": 37226.7,
+            "python_sandbox_ms": 35.2,
+            "total_e2e_ms": 37741.1
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q08_calc_crc",
+          "chapter": "Ch2",
+          "category": "Calculation",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.95,
+          "evidence": "Công thức, phép tính và kết quả Python",
+          "option_analysis": {
+            "A": "Khớp/Không khớp với kết quả",
+            "B": "Khớp/Không khớp với kết quả",
+            "C": "Khớp/Không khớp với kết quả",
+            "D": "Khớp/Không khớp với kết quả"
+          },
+          "python_code": "I = '110101'\nG = '1011'\nn = len(G) - 1\nbuf = list(I + '0' * n)\nfor i in range(len(I)):\n    if buf[i] == '1':\n        for j in range(len(G)):\n            idx = i + j\n            buf[idx] = '0' if buf[idx] == G[j] else '1'\nR = ''.join(buf[-n:])\nD = I + R\nresult = R + ' -> ' + D",
+          "python_output": "THÀNH CÔNG | result = '111 -> 110101111' | stdout = ",
+          "timings_ms": {
+            "hybrid_search_ms": 49.2,
+            "rerank_ms": 351.6,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 401.8,
+            "llm_ms": 44729.7,
+            "python_sandbox_ms": 30.0,
+            "total_e2e_ms": 45161.5
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q09_calc_asi_cycle",
+          "chapter": "Ch4",
+          "category": "Calculation",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.95,
+          "evidence": "Công thức, phép tính và kết quả Python",
+          "option_analysis": {
+            "A": "Không khớp với kết quả",
+            "B": "Không khớp với kết quả",
+            "C": "Khớp với kết quả",
+            "D": "Không khớp với kết quả"
+          },
+          "python_code": "N_slaves = 31\nN_err = 10\nT_cycle = (N_slaves + 2 + N_err) * 25 * 6e-6 * 1000.0\nresult = T_cycle",
+          "python_output": "THÀNH CÔNG | result = 6.45 | stdout = ",
+          "timings_ms": {
+            "hybrid_search_ms": 63.0,
+            "rerank_ms": 698.5,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 762.3,
+            "llm_ms": 31131.7,
+            "python_sandbox_ms": 29.1,
+            "total_e2e_ms": 31923.1
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q10_calc_bit_stuffing",
+          "chapter": "Ch2",
+          "category": "Calculation",
+          "expected": "A",
+          "predicted": "A",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.95,
+          "evidence": "Công thức, phép tính và kết quả Python",
+          "option_analysis": {
+            "A": "Khớp với kết quả",
+            "B": "Không khớp với kết quả",
+            "C": "Không khớp với kết quả",
+            "D": "Không khớp với kết quả"
+          },
+          "python_code": "def bit_stuff_hdlc(bits: str, n: int = 5) -> str:\n    out, cnt = [], 0\n    for b in bits:\n        out.append(b)\n        cnt = cnt + 1 if b == '1' else 0\n        if cnt == n:\n            out.append('0'); cnt = 0\n    return ''.join(out)\n\nresult = bit_stuff_hdlc('01111110111110')",
+          "python_output": "THÀNH CÔNG | result = '0111110101111100' | stdout = ",
+          "timings_ms": {
+            "hybrid_search_ms": 49.9,
+            "rerank_ms": 410.0,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 460.8,
+            "llm_ms": 44013.2,
+            "python_sandbox_ms": 28.5,
+            "total_e2e_ms": 44502.5
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q11_multiselect_mbp",
+          "chapter": "Ch2",
+          "category": "MultiSelect",
+          "expected": [
+            "A",
+            "B"
+          ],
+          "predicted": [
+            "A",
+            "B"
+          ],
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.99,
+          "evidence": "PROFIBUS-PA sử dụng kỹ thuật truyền dẫn MBP (IEC 1158-2) với tốc độ 31,25 kbit/s, hỗ trợ cấp nguồn trên đường truyền và an toàn cháy nổ (tài liệu 3, 5, 6). Foundation Fieldbus H1 cũng sử dụng tốc độ 31,25 kbit/s và được thiết kế cho môi trường công nghiệp chế biến, có tính an toàn cháy nổ (tài liệu 4). CANopen và Modbus RTU trên RS-485 không sử dụng MBP (tài liệu 3, 5).",
+          "option_analysis": {
+            "A": "Đúng - PROFIBUS-PA sử dụng kỹ thuật MBP theo IEC 1158-2 với tốc độ 31,25 kbit/s, hỗ trợ cấp nguồn và an toàn cháy nổ (tài liệu 3, 5, 6).",
+            "B": "Đúng - Foundation Fieldbus H1 sử dụng tốc độ 31,25 kbit/s và được thiết kế cho môi trường dễ cháy nổ, ứng dụng trong công nghiệp chế biến (tài liệu 4).",
+            "C": "Sai - CANopen không sử dụng kỹ thuật MBP; nó sử dụng mã hóa khác và không có đặc tính cấp nguồn hoặc an toàn cháy nổ theo MBP (tài liệu không đề cập).",
+            "D": "Sai - Modbus RTU trên RS-485 sử dụng mã NRZ, không đồng bộ, không hỗ trợ cấp nguồn trên đường truyền và không có tính an toàn cháy nổ theo MBP (tài liệu 5, 3)."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 118.7,
+            "rerank_ms": 555.6,
+            "pack_ms": 0.6,
+            "total_retrieval_ms": 675.5,
+            "llm_ms": 74865.3,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 75540.8
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q12_true_false_interbus",
+          "chapter": "Ch4",
+          "category": "TrueFalse",
+          "expected": "Đúng",
+          "predicted": "Đúng",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.5,
+          "evidence": "",
+          "option_analysis": {},
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 83.0,
+            "rerank_ms": 397.8,
+            "pack_ms": 0.5,
+            "total_retrieval_ms": 481.7,
+            "llm_ms": 81427.4,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 81909.1
+          },
+          "parse_warning": "json_parse_failed"
+        },
+        {
+          "id": "Q13_ch1_hierarchy_fieldbus",
+          "chapter": "Ch1",
+          "category": "Lookup_Concept",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Trong tài liệu tham khảo 1: 'Bus trường / Bus thiết bị / Bus cảm biến/chấp hành (ba tên gọi cho cùng một cấp): giữa cấp Điều khiển và cấp Chấp hành (nối từ bộ điều khiển đầu tiên xuống các thiết bị trường).'\nTài liệu tham khảo 5: 'Bus trường thực ra là một khái niệm chung... kết nối các thiết bị thuộc cấp điều khiển (PC, PLC) với nhau và với các thiết bị ở cấp chấp hành, hay các thiết bị trường. Các chức năng chính của cấp chấp hành là đo lường, truyền động và chuyển đổi tín hiệu trong trường hợp cần thiết. Các thiết bị có khả năng nối mạng là các vào/ra phân tán, các thiết bị đo lường (sensor, transducer, transmitter) hoặc cơ cấu chấp hành (actuator, valve) có tích hợp khả năng xử lý truyền thông.'",
+          "option_analysis": {
+            "A": "Sai - Mạng công ty nối giữa cấp Quản lý công ty và cấp Điều hành sản xuất, không phải bus trường hoặc bus thiết bị.",
+            "B": "Đúng - Bus trường và bus thiết bị kết nối giữa cấp điều khiển (PLC, bộ điều khiển) và cấp chấp hành (cảm biến, cơ cấu chấp hành), như được nêu rõ trong tài liệu.",
+            "C": "Sai - Không có thông tin nào nói đến việc kết nối giữa các máy chủ cơ sở dữ liệu ERP.",
+            "D": "Sai - Kết nối giữa các nhà máy qua Internet không được đề cập trong mô hình phân cấp hệ thống truyền thông công nghiệp."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 62.2,
+            "rerank_ms": 537.8,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 601.3,
+            "llm_ms": 57558.6,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 58159.9
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q14_ch2_osi_layers",
+          "chapter": "Ch2",
+          "category": "Lookup_Concept",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.9,
+          "evidence": "Theo tài liệu tham khảo 5 (Trang 39–40): 'vì lý do hiệu suất trao đổi thông tin và giá thành thực hiện, đối với các hệ thống bus trường thông thường chỉ thực hiện các lớp 1, 2 và 7. Trong các trường hợp này, có thể một số lớp không thực sự cần thiết hoặc chức năng của chúng được ghép với một lớp khác (ví dụ với lớp ứng dụng).'",
+          "option_analysis": {
+            "A": "Sai - Lớp 3 (Mạng) và Lớp 4 (Vận chuyển) không được thực hiện trong các hệ thống bus trường công nghiệp thời gian thực như trong tài liệu (chỉ thực hiện lớp 1, 2, 7)",
+            "B": "Đúng - Tài liệu khẳng định rõ ràng rằng các hệ thống bus trường công nghiệp thường chỉ thực hiện lớp 1 (Vật lý), lớp 2 (Liên kết dữ liệu) và lớp 7 (Ứng dụng)",
+            "C": "Sai - Lớp 5 (Kiểm soát nối) và Lớp 6 (Biểu diễn) không được thực hiện trong các hệ thống bus trường công nghiệp thời gian thực",
+            "D": "Sai - Lớp 4 (Vận chuyển) không được thực hiện; chỉ có lớp 1, 2 và 7"
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 153.2,
+            "rerank_ms": 632.0,
+            "pack_ms": 0.5,
+            "total_retrieval_ms": 786.5,
+            "llm_ms": 59840.6,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 60627.1
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q15_ch2_rs232_voltage",
+          "chapter": "Ch2",
+          "category": "Lookup_Spec",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo tài liệu tham khảo 1 (trang 86-87) và tài liệu tham khảo 4 (trang 85-90): 'Khoảng từ 3V đến 15V ứng với giá trị logic 0, khoảng từ -15V đến -3V ứng với giá trị logic 1'.",
+          "option_analysis": {
+            "A": "Sai - mức điện áp logic 0 và 1 không nằm trong khoảng 0V đến ±5V như phương án A; tài liệu chỉ định rõ logic 0 là +3V đến +15V, logic 1 là -15V đến -3V",
+            "B": "Đúng - hoàn toàn phù hợp với thông số trong tài liệu: logic 0 là +3V đến +15V, logic 1 là -15V đến -3V",
+            "C": "Sai - đảo ngược mức điện áp logic so với định nghĩa đúng trong tài liệu",
+            "D": "Sai - mức điện áp 0,2V không được đề cập trong tài liệu; không có thông số nào về mức 0,2V cho logic 0 hoặc 1"
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 50.8,
+            "rerank_ms": 491.2,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 543.0,
+            "llm_ms": 40992.7,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 41535.7
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q16_ch2_hamming_hd4",
+          "chapter": "Ch2",
+          "category": "Lookup_Concept",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo tài liệu tham khảo 1: 'Nếu trong một bức điện chỉ có thể phát hiện một cách chắc chắn k bit bị lỗi, thì khoảng cách Hamming là k+1'. Ví dụ, nếu một lỗi duy nhất có thể phát hiện được một cách chắc chắn, thì khoảng cách Hamming là 2. Do đó, nếu HD = 4, thì số bit lỗi tối đa mà hệ thống phát hiện chắc chắn là 3 (vì 4 - 1 = 3).",
+          "option_analysis": {
+            "A": "Sai - số bit lỗi tối đa phát hiện chắc chắn là 3, không phải 1",
+            "B": "Sai - số bit lỗi tối đa phát hiện chắc chắn là 3, không phải 2",
+            "C": "Đúng - vì HD = k+1 ⇒ k = HD - 1 = 4 - 1 = 3",
+            "D": "Sai - nếu có 4 bit lỗi thì không thể phát hiện chắc chắn, vì HD = 4 chỉ phát hiện được tối đa 3 bit lỗi"
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 45.9,
+            "rerank_ms": 301.2,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 348.0,
+            "llm_ms": 42043.6,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 42391.6
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q17_calc_prop_delay",
+          "chapter": "Ch2",
+          "category": "Calculation",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.95,
+          "evidence": "Công thức, phép tính và kết quả Python",
+          "option_analysis": {
+            "A": "Không khớp với kết quả",
+            "B": "Không khớp với kết quả",
+            "C": "Khớp với kết quả",
+            "D": "Không khớp với kết quả"
+          },
+          "python_code": "l = 1000\nT_s = l / 200000000.0\nresult = T_s\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 5e-06 | stdout = 5e-06",
+          "timings_ms": {
+            "hybrid_search_ms": 48.0,
+            "rerank_ms": 533.0,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 581.8,
+            "llm_ms": 30696.0,
+            "python_sandbox_ms": 29.0,
+            "total_e2e_ms": 31306.8
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q18_calc_csmacd_nmin",
+          "chapter": "Ch2",
+          "category": "Calculation",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.9,
+          "evidence": "Theo tài liệu tham khảo 1, điều kiện ràng buộc của CSMA/CD là lv < 100.000.000n. Với v = 100 Mbit/s = 100.000.000 bit/s và l = 100 m, ta có: 100 * 100.000.000 < 100.000.000 * n → n > 100. Do đó, chiều dài tối thiểu của bức điện phải lớn hơn 100 bit. (Trang 64)",
+          "option_analysis": {
+            "A": "Sai - 50 bit nhỏ hơn 100 bit, không thỏa mãn điều kiện ràng buộc",
+            "B": "Đúng - 100 bit là giá trị nhỏ hơn hoặc bằng ngưỡng tối thiểu, nhưng điều kiện là phải lớn hơn 100 bit, nên 100 bit không đủ. Tuy nhiên, trong các phương án, 100 bit là giá trị nhỏ nhất thỏa mãn điều kiện 'lớn hơn' nếu hiểu là 'tối thiểu'. Nhưng theo toán học, n > 100, nên 100 bit không đủ. Do đó, B sai.",
+            "C": "Sai - 250 bit thỏa mãn, nhưng không phải là giá trị tối thiểu. Giá trị tối thiểu là 100 bit, nên 250 bit lớn hơn nhưng không phải là 'phải lớn hơn bao nhiêu' (tức giá trị nhỏ nhất).",
+            "D": "Sai - 512 bit thỏa mãn, nhưng không phải là giá trị tối thiểu. Giá trị tối thiểu là 100 bit."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 86.1,
+            "rerank_ms": 492.9,
+            "pack_ms": 0.2,
+            "total_retrieval_ms": 580.0,
+            "llm_ms": 57407.7,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 57987.7
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q19_calc_mtbf",
+          "chapter": "Ch2",
+          "category": "Calculation",
+          "expected": "B",
+          "predicted": "D",
+          "correct": false,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.95,
+          "evidence": "Công thức, phép tính và kết quả Python",
+          "option_analysis": {
+            "A": "Không khớp với kết quả",
+            "B": "Không khớp với kết quả",
+            "C": "Không khớp với kết quả",
+            "D": "Khớp với kết quả"
+          },
+          "python_code": "n = 100\nv = 1200\nR = 1e-6\nT_sec = n / (v * R)\nT_days = T_sec / 86400.0\nresult = T_days",
+          "python_output": "THÀNH CÔNG | result = 0.9645061728395062 | stdout = ",
+          "timings_ms": {
+            "hybrid_search_ms": 55.6,
+            "rerank_ms": 455.1,
+            "pack_ms": 0.2,
+            "total_retrieval_ms": 511.7,
+            "llm_ms": 23286.0,
+            "python_sandbox_ms": 30.9,
+            "total_e2e_ms": 23828.6
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q20_calc_nyquist",
+          "chapter": "Ch3",
+          "category": "Calculation",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.95,
+          "evidence": "Công thức, phép tính và kết quả Python",
+          "option_analysis": {
+            "A": "Không khớp với kết quả",
+            "B": "Không khớp với kết quả",
+            "C": "Khớp với kết quả",
+            "D": "Không khớp với kết quả"
+          },
+          "python_code": "H = 3000\nX = 4\nc_nyquist = 2.0 * H * math.log2(X)\nresult = c_nyquist\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 12000.0 | stdout = 12000.0",
+          "timings_ms": {
+            "hybrid_search_ms": 53.9,
+            "rerank_ms": 455.0,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 509.9,
+            "llm_ms": 37551.0,
+            "python_sandbox_ms": 29.6,
+            "total_e2e_ms": 38090.5
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q21_calc_shannon",
+          "chapter": "Ch3",
+          "category": "Calculation",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.95,
+          "evidence": "Công thức, phép tính và kết quả Python",
+          "option_analysis": {
+            "A": "Không khớp với kết quả",
+            "B": "Khớp với kết quả",
+            "C": "Không khớp với kết quả",
+            "D": "Không khớp với kết quả"
+          },
+          "python_code": "H = 3000\nsnr = 1023\nc_shannon = H * math.log2(1 + snr)\nresult = c_shannon\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 30000.0 | stdout = 30000.0",
+          "timings_ms": {
+            "hybrid_search_ms": 48.7,
+            "rerank_ms": 529.9,
+            "pack_ms": 0.5,
+            "total_retrieval_ms": 579.7,
+            "llm_ms": 36698.4,
+            "python_sandbox_ms": 29.2,
+            "total_e2e_ms": 37307.3
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q22_calc_beb_prob",
+          "chapter": "Ch4",
+          "category": "Calculation",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.95,
+          "evidence": "Công thức, phép tính và kết quả Python",
+          "option_analysis": {
+            "A": "Không khớp với kết quả",
+            "B": "Không khớp với kết quả",
+            "C": "Khớp với kết quả",
+            "D": "Không khớp với kết quả"
+          },
+          "python_code": "p2 = 0.5\np3 = p2 / 4\np4 = p3 / 8\nresult = p4\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 0.015625 | stdout = 0.015625",
+          "timings_ms": {
+            "hybrid_search_ms": 49.9,
+            "rerank_ms": 552.4,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 603.3,
+            "llm_ms": 36999.1,
+            "python_sandbox_ms": 30.0,
+            "total_e2e_ms": 37632.4
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q23_ch2_mbp_fde_stations",
+          "chapter": "Ch2",
+          "category": "Lookup_Table",
+          "expected": "C",
+          "predicted": "A",
+          "correct": false,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.95,
+          "evidence": "Công thức, phép tính và kết quả Python",
+          "option_analysis": {
+            "A": "Không khớp với kết quả",
+            "B": "Không khớp với kết quả",
+            "C": "Không khớp với kết quả",
+            "D": "Không khớp với kết quả"
+          },
+          "python_code": "I_supply_max = 500.0\nI_FDE = 9.0\nI_station = 10.0\nmax_stations = int((I_supply_max - I_FDE) // I_station)\nresult = max_stations\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 49 | stdout = 49",
+          "timings_ms": {
+            "hybrid_search_ms": 73.6,
+            "rerank_ms": 566.6,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 641.3,
+            "llm_ms": 37529.0,
+            "python_sandbox_ms": 29.3,
+            "total_e2e_ms": 38199.6
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q24_ch3_network_devices",
+          "chapter": "Ch3",
+          "category": "MultiEntity_Compare",
+          "expected": "A",
+          "predicted": "A",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Bộ lặp (repeater) chỉ hoạt động ở lớp 1 (lớp vật lý) của mô hình OSI, nối hai đoạn mạng có cùng giao thức và môi trường truyền dẫn. Vai trò của bộ lặp là sao chép, khuếch đại và hồi phục tín hiệu mang thông tin trên đường truyền. Bộ lặp không lọc địa chỉ, không tham gia trực tiếp vào các hoạt động giao tiếp nhưng vẫn được coi là một trạm trong mạng. (Tài liệu 1, trang 126–128)",
+          "option_analysis": {
+            "A": "Đúng - Bộ lặp hoạt động ở lớp 1, chỉ khuếch đại và hồi phục tín hiệu, không lọc địa chỉ, phục vụ mở rộng chiều dài cáp hoặc số trạm, phù hợp với yêu cầu đề bài.",
+            "B": "Sai - Cầu nối hoạt động ở lớp 2 (lớp LLC), không chỉ khuếch đại tín hiệu, mà có chức năng chuyển đổi giữa các mạng con với môi trường truyền dẫn khác nhau, và có khả năng lọc địa chỉ.",
+            "C": "Sai - Router hoạt động ở lớp 3, có chức năng xác định đường đi tối ưu, xử lý địa chỉ mạng, không chỉ khuếch đại tín hiệu và không hoạt động ở lớp 1.",
+            "D": "Sai - Gateway hoạt động ở lớp 7 (lớp ứng dụng), thực hiện chuyển đổi giao thức ở cấp cao, không hoạt động ở lớp 1 và không chỉ khuếch đại tín hiệu."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 58.0,
+            "rerank_ms": 448.2,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 507.2,
+            "llm_ms": 54599.8,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 55107.0
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q25_ch3_gateway_vs_router",
+          "chapter": "Ch3",
+          "category": "MultiEntity_Compare",
+          "expected": "D",
+          "predicted": "D",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.9,
+          "evidence": "Tài liệu tham khảo 3 (Trang 130–131): 'Gateway được sử dụng để liên kết các hệ thống mạng khác nhau... Nhiệm vụ chính của gateway là chuyển đổi giao thức ở cấp cao, thường được thực hiện bằng các thành phần phần mềm. Như vậy, gateway không nhất thiết phải là một thiết bị đặc biệt, mà có thể là một máy tính PC với các phần mềm cần thiết. Tuy nhiên, cũng có các sản phẩm phần cứng chuyên dụng thực hiện chức năng gateway. Chính vì nguyên tắc hoạt động trên lớp ứng dụng, nên gateway cho phép liên kết các hệ thống theo mô hình kiến trúc bảy lớp OSI và cả các hệ thống không theo mô hình này.'",
+          "option_analysis": {
+            "A": "Sai - Bộ lặp (repeater) chỉ hoạt động ở lớp vật lý, nối hai đoạn mạng có cùng giao thức và môi trường truyền dẫn, không thể xử lý sự khác biệt ở lớp ứng dụng.",
+            "B": "Sai - Hub không được đề cập trong tài liệu như thiết bị xử lý giao thức ở lớp cao; hub chỉ là thiết bị phân phối tín hiệu, không chuyển đổi giao thức.",
+            "C": "Sai - Cầu nối (bridge) hoạt động ở lớp LLC (phần trên của lớp 2), chỉ xử lý chuyển đổi giữa các mạng có cùng giao thức ở lớp LLC, nhưng không xử lý sự khác biệt ở lớp ứng dụng.",
+            "D": "Đúng - Gateway hoạt động ở lớp ứng dụng, có chức năng chuyển đổi giao thức ở cấp cao, phù hợp để liên kết hai hệ thống mạng có kiến trúc giao thức hoàn toàn khác nhau như PROFIBUS và Modbus hoặc Ethernet."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 82.7,
+            "rerank_ms": 303.7,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 387.4,
+            "llm_ms": 66770.0,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 67157.4
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q26_ch4_profibus_table41",
+          "chapter": "Ch4",
+          "category": "Lookup_Table",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.95,
+          "evidence": "Công thức, phép tính và kết quả Python",
+          "option_analysis": {
+            "A": "Không khớp với kết quả",
+            "B": "Không khớp với kết quả",
+            "C": "Khớp với kết quả",
+            "D": "Không khớp với kết quả"
+          },
+          "python_code": "speed_kbps = 500\nmax_length_m = 400\nresult = max_length_m",
+          "python_output": "THÀNH CÔNG | result = 400 | stdout = ",
+          "timings_ms": {
+            "hybrid_search_ms": 46.4,
+            "rerank_ms": 518.3,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 565.5,
+            "llm_ms": 30820.3,
+            "python_sandbox_ms": 29.3,
+            "total_e2e_ms": 31415.1
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q27_ch4_can_priority",
+          "chapter": "Ch4",
+          "category": "Lookup_Concept",
+          "expected": "B",
+          "predicted": "C",
+          "correct": false,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Tài liệu tham khảo 5 (trang 161–172): 'Truy nhập bus: CSMA/CA phân xử theo từng bit (mức trội bit 0 lấn át mức lặn bit 1; mã căn cước càng nhỏ mức ưu tiên càng cao)'. Tài liệu tham khảo 3 (trang 163): 'Trong trường hợp cả bit trội và bit lặn được phát đồng thời thì bit trội sẽ lấn át và tín hiệu trên bus sẽ có mức trội. Trong thực tế, nếu sử dụng mạch AND thì mức trội phải tương ứng với bit 0 và mức lặn tương ứng với bit 1.'",
+          "option_analysis": {
+            "A": "Sai - tài liệu chỉ rõ bit 0 là bit trội, không phải bit 1",
+            "B": "Sai - bức điện có mã căn cước nhỏ hơn có mức ưu tiên cao hơn, không phải lớn hơn",
+            "C": "Đúng - bit 0 là bit trội và mã căn cước nhỏ hơn có ưu tiên cao hơn, nên bức điện có mã căn cước lớn hơn sẽ bị mất quyền truy nhập, do đó không thắng. Vì vậy, phương án này sai về mặt ưu tiên",
+            "D": "Sai - trong CAN, không có cơ chế hủy và chờ ngẫu nhiên theo BEB như trong CSMA/CD; CAN sử dụng CSMA/CA với phân xử theo bit trội, không hủy và chờ ngẫu nhiên"
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 63.0,
+            "rerank_ms": 565.3,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 629.5,
+            "llm_ms": 58796.6,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 59426.1
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q28_ch4_devicenet_specs",
+          "chapter": "Ch4",
+          "category": "Lookup_Spec",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Tối đa 64 trạm (MAC-ID 0–63); 3 tốc độ: 125 kbit/s (500 m), 250 kbit/s (250 m), 500 kbit/s (100 m) - Trang 174, 177-178, 180",
+          "option_analysis": {
+            "A": "Sai - số lượng trạm sai (chỉ 31), tốc độ không đúng (167 kbit/s không có trong tài liệu)",
+            "B": "Đúng - phù hợp với thông số: tối đa 64 trạm (MAC-ID 0–63), 3 tốc độ: 125, 250, 500 kbit/s",
+            "C": "Sai - số lượng trạm sai (126), tốc độ không đúng (9,6 kbit/s đến 12 Mbit/s không có trong tài liệu)",
+            "D": "Sai - số lượng trạm sai (247), tốc độ không đúng (31,25 kbit/s cố định không có trong tài liệu)"
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 54.6,
+            "rerank_ms": 500.2,
+            "pack_ms": 0.2,
+            "total_retrieval_ms": 555.6,
+            "llm_ms": 28276.5,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 28832.1
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q29_ch4_modbus_rtu_vs_ascii",
+          "chapter": "Ch4",
+          "category": "MultiEntity_Compare",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Tài liệu 4: ASCII dùng phương pháp LRC (Longitudinal Redundancy Check), mã LRC dài 8 bit, tính bằng cách cộng đại số các byte của địa chỉ, mã hàm và dữ liệu, lấy phần bù hai của kết quả. Tài liệu 2: RTU dùng mã CRC 16 bit, với đa thức G = 1010000000000001, byte thấp được gửi trước, sau đó byte cao. Trang 190 (tài liệu 4 và 2).",
+          "option_analysis": {
+            "A": "Sai - ASCII không dùng CRC 16 bit, mà dùng LRC 8 bit; RTU dùng CRC 16 bit, không phải LRC 8 bit",
+            "B": "Đúng - ASCII dùng LRC 8 bit (tài liệu 4), RTU dùng CRC 16 bit (tài liệu 2)",
+            "C": "Sai - không có đề cập đến bit chẵn lẻ 1 chiều trong hai chế độ truyền này",
+            "D": "Sai - ASCII không dùng CRC 32 bit, RTU không dùng checksum 8 bit"
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 53.7,
+            "rerank_ms": 394.0,
+            "pack_ms": 0.2,
+            "total_retrieval_ms": 448.5,
+            "llm_ms": 29659.4,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 30107.9
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q30_ch4_asi_coding",
+          "chapter": "Ch4",
+          "category": "Lookup_Spec",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Tài liệu 4 (Trang 208–210): 'một phương pháp mã hóa bit mới được đưa ra - phương pháp điều chế xung xoay chiều APM (Alternate Pulse Modulation)... tạo khả năng xếp chồng dòng nuôi cung cấp cho các thiết bị. Có thể nhận thấy, phương pháp này phối hợp được các ưu điểm của mã Manchester và AFP, thỏa mãn các yêu cầu như đã bàn trên đây.'; Tài liệu 1 (Trang 203–211): 'Mã hóa APM (Alternate Pulse Modulation — kết hợp Manchester + AFP, dạng gần hình sin, triệt tiêu DC đồng tải nguồn)'.",
+          "option_analysis": {
+            "A": "Sai - NRZ không có khả năng đồng tải nguồn vì không triệt tiêu dòng một chiều, như được nêu trong tài liệu 3.",
+            "B": "Sai - 4B5B không được đề cập trong tài liệu liên quan đến AS-i.",
+            "C": "Đúng - APM được mô tả là phương pháp mã hóa dùng để đồng tải nguồn và dữ liệu, triệt tiêu dòng một chiều, phù hợp với cáp 2 dây tải nguồn.",
+            "D": "Sai - FSK không được đề cập trong tài liệu liên quan đến AS-i."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 45.9,
+            "rerank_ms": 447.6,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 494.3,
+            "llm_ms": 42845.8,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 43340.1
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q31_ch4_ff_las",
+          "chapter": "Ch4",
+          "category": "Lookup_Concept",
+          "expected": "A",
+          "predicted": "A",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Trong mạng Foundation Fieldbus H1, thành phần LAS (Link Active Scheduler) đóng vai trò điều phối truy nhập bus, gửi lệnh Compel Data (CD) cho giao tiếp lập lịch và Pass Token (PT) cho giao tiếp không lập lịch (Tài liệu 4, trang 216; Tài liệu 2, hình 4.35).",
+          "option_analysis": {
+            "A": "Đúng - LAS (Link Active Scheduler) là thiết bị điều phối truy nhập bus, phát hành thông báo Compel Data (CD) cho giao tiếp lập lịch và Pass Token (PT) cho giao tiếp không lập lịch, như được nêu rõ trong tài liệu 4 và 2.",
+            "B": "Sai - FDL (Fieldbus Data Link) là lớp liên kết dữ liệu, không có chức năng điều phối truy nhập bus như LAS.",
+            "C": "Sai - ODVA Router không được đề cập trong tài liệu về Foundation Fieldbus H1.",
+            "D": "Sai - SNMP Manager là thiết bị quản lý mạng TCP/IP, không liên quan đến cơ chế truy nhập bus trong Foundation Fieldbus."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 45.9,
+            "rerank_ms": 617.5,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 664.3,
+            "llm_ms": 40196.4,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 40860.7
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q32_ch4_fast_ethernet",
+          "chapter": "Ch4",
+          "category": "Lookup_Table",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.9,
+          "evidence": "Theo Bảng 4.11: 100BASE-FX sử dụng 2 sợi quang đa chế độ, chiều dài tối đa 2000 m, chế độ full-duplex (trang 233).",
+          "option_analysis": {
+            "A": "Sai - 100BASE-T4 sử dụng 4 đôi dây xoắn hạng 3, không dùng cáp quang, chiều dài 100 m (trang 232).",
+            "B": "Sai - 100BASE-TX sử dụng 2 đôi dây xoắn hạng 5, tốc độ 100 Mbit/s, không dùng cáp quang (trang 232).",
+            "C": "Đúng - 100BASE-FX sử dụng 2 sợi quang đa chế độ, chiều dài tối đa 2000 m, chế độ full-duplex (trang 233).",
+            "D": "Sai - 10BASE-T là chuẩn 10 Mbit/s, không phải Fast Ethernet, không dùng cáp quang (trang 225)."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 106.7,
+            "rerank_ms": 592.3,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 699.8,
+            "llm_ms": 49514.3,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 50214.1
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q33_ch5_opc_concept",
+          "chapter": "Ch5",
+          "category": "Lookup_Concept",
+          "expected": "A",
+          "predicted": "A",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Dựa trên tài liệu tham khảo 1 và 2: 'Dựa trên mô hình đối tượng thành phần (D)COM của hãng Microsoft, OPC định nghĩa thêm một số giao diện cho khai thác dữ liệu từ các quá trình kỹ thuật... OPC chính là một chuẩn công nghiệp dựa trên mô hình DCOM và có ý nghĩa quan trọng hơn cả trong lĩnh vực tự động hóa công nghiệp.' (Trang 249-250, 126)",
+          "option_analysis": {
+            "A": "Đúng - Tài liệu rõ ràng nêu rằng OPC được xây dựng trên mô hình đối tượng thành phần DCOM của Microsoft, và được sử dụng để chuẩn hóa giao tiếp giữa phần mềm HMI/SCADA và thiết bị/mạng công nghiệp.",
+            "B": "Sai - Không có đề cập đến POSIX Sockets thuần túy trong tài liệu liên quan đến OPC.",
+            "C": "Sai - CORBA được đề cập là một mô hình đối tượng thành phần quốc tế, nhưng OPC được xây dựng dựa trên DCOM của Microsoft, không phải CORBA trên Linux.",
+            "D": "Sai - Java RMI không được đề cập trong tài liệu; OPC không được xây dựng trên nền tảng Java RMI."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 52.0,
+            "rerank_ms": 452.8,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 505.9,
+            "llm_ms": 47938.2,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 48444.1
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q34_neg_rs485_vs_rs422",
+          "chapter": "Ch2",
+          "category": "Negation_Trap",
+          "expected": "D",
+          "predicted": "A",
+          "correct": false,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.5,
+          "evidence": "",
+          "option_analysis": {},
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 68.0,
+            "rerank_ms": 529.9,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 598.9,
+            "llm_ms": 76287.4,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 76886.3
+          },
+          "parse_warning": "json_parse_failed;default_fallback"
+        },
+        {
+          "id": "Q35_neg_asi",
+          "chapter": "Ch4",
+          "category": "Negation_Trap",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Tài liệu 1: Tốc độ cố định 167 kbit/s, chu kỳ tối đa <= 5 ms (4.95 ms với 31 trạm); cấu trúc mạng tùy ý (đường thẳng, cây, sao), không cần trở đầu cuối; toàn bộ xử lý gói gọn trong lớp 1 (lớp vật lý). Tài liệu 4: Lời gọi 14 bit, trả lời 7 bit; không có thông tin về kích thước dữ liệu lên tới 1500 byte. Tài liệu 5: Dữ liệu trao đổi rất nhỏ, không có đề cập đến dữ liệu lớn như 1500 byte.",
+          "option_analysis": {
+            "A": "Đúng - Theo tài liệu 1 và 5: tốc độ cố định 167 kbit/s, chu kỳ tối đa <= 5 ms với 31 trạm tớ.",
+            "B": "Đúng - Theo tài liệu 1: cấu trúc mạng tùy ý (đường thẳng, cây, sao), không cần trở đầu cuối.",
+            "C": "Sai - Tài liệu không đề cập đến việc hỗ trợ truyền khung dữ liệu lớn lên tới 1500 byte. Các bức điện chỉ có 14 bit (lời gọi) và 7 bit (trả lời), dữ liệu trao đổi rất nhỏ, không có thông tin về khung dữ liệu lớn như 1500 byte. Đây là thông tin không có trong tài liệu.",
+            "D": "Đúng - Theo tài liệu 1 và 3: toàn bộ xử lý giao thức được gói gọn trong lớp vật lý (lớp 1)."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 57.2,
+            "rerank_ms": 466.4,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 524.6,
+            "llm_ms": 56892.5,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 57417.1
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q36_neg_ethernet_frame",
+          "chapter": "Ch4",
+          "category": "Negation_Trap",
+          "expected": "D",
+          "predicted": "D",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Trang 228-229: IEEE 802.3 chỉ qui định lớp MAC và lớp vật lý; khung MAC gồm: mở đầu 7B, SFD 1B, địa chỉ đích 6B, địa chỉ nguồn 6B, độ dài/kiểu gói 2B, dữ liệu 46–1500B, FCS 4B; chiều dài tối thiểu 64 byte (512 bit); địa chỉ đích và nguồn có thể là 2 hoặc 6 byte, nhưng trong 10BASEx chỉ dùng 6 byte; chuẩn 802.3 không định nghĩa đầy đủ mô hình OSI, chỉ định nghĩa lớp 1 và lớp 2a (MAC), lớp trên thường dùng TCP/IP nhưng không phải là phần của IEEE 802.3.",
+          "option_analysis": {
+            "A": "Đúng - Theo tài liệu, trong chuẩn 10BASEx (10 Mbit/s), địa chỉ đích và nguồn chỉ sử dụng 6 byte, phù hợp với thông số trong bảng 4.10 và phần 4.8.4.",
+            "B": "Đúng - Tài liệu trang 229 nêu rõ khung MAC có FCS CRC-32 dài 4 byte ở cuối.",
+            "C": "Đúng - Trang 229 nêu rõ chiều dài tối thiểu của khung là 64 byte (512 bit), không kể mở đầu và SFD.",
+            "D": "Sai - Tài liệu chỉ rõ IEEE 802.3 định nghĩa lớp vật lý và lớp MAC (2a), không định nghĩa đầy đủ 7 lớp OSI. Lớp trên như TCP/IP là dùng chung, không phải phần của IEEE 802.3. Câu này sai vì nói rằng IEEE 802.3 định nghĩa đầy đủ cả 7 lớp bao gồm TCP và HTTP."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 46.1,
+            "rerank_ms": 628.9,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 675.9,
+            "llm_ms": 60380.9,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 61056.8
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q37_multiselect_can_family",
+          "chapter": "Ch4",
+          "category": "MultiSelect",
+          "expected": [
+            "A",
+            "B",
+            "C"
+          ],
+          "predicted": [
+            "A"
+          ],
+          "correct": false,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.5,
+          "evidence": "",
+          "option_analysis": {},
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 111.9,
+            "rerank_ms": 546.0,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 658.8,
+            "llm_ms": 79983.6,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 80642.4
+          },
+          "parse_warning": "json_parse_failed;fallback_multi_select"
+        },
+        {
+          "id": "Q38_multiselect_token_passing",
+          "chapter": "Ch4",
+          "category": "MultiSelect",
+          "expected": [
+            "A",
+            "B",
+            "C"
+          ],
+          "predicted": [
+            "A",
+            "B",
+            "C"
+          ],
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.9,
+          "evidence": "Modbus Plus sử dụng kỹ thuật điều khiển truy nhập môi trường là Token-Passing (trang 190-191). Foundation Fieldbus sử dụng cơ chế truy nhập bus là kết hợp giữa Master/Slave, Token Passing và TDMA, trong đó giao tiếp không lập lịch sử dụng pass token (trang 216). PROFIBUS có phương pháp truy nhập bus kết hợp giữa Token-Passing và Master/Slave, với nhiều chủ (Multi-Master) (trang 139-140). AS-i sử dụng phương pháp truy nhập bus là Master/Slave polling thuần túy (trang 203-211).",
+          "option_analysis": {
+            "A": "Đúng - PROFIBUS có sử dụng phương pháp truy nhập bus kết hợp giữa Token-Passing và Master/Slave, cụ thể là giữa các trạm chủ Multi-Master (trang 139-140).",
+            "B": "Đúng - Modbus Plus sử dụng kỹ thuật điều khiển truy nhập môi trường là Token-Passing (trang 190-191).",
+            "C": "Đúng - Foundation Fieldbus H1 sử dụng cơ chế giao tiếp không lập lịch bằng cách gửi pass token (PT), do bộ LAS quản lý (trang 216).",
+            "D": "Sai - AS-i sử dụng phương pháp truy nhập bus là Master/Slave polling thuần túy, không có Token Passing (trang 203-211)."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 81.6,
+            "rerank_ms": 570.8,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 653.3,
+            "llm_ms": 58357.2,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 59010.5
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q39_multiselect_profibus_variants",
+          "chapter": "Ch4",
+          "category": "MultiSelect",
+          "expected": [
+            "A",
+            "B",
+            "C"
+          ],
+          "predicted": [
+            "A",
+            "B",
+            "C"
+          ],
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.9,
+          "evidence": "Thuộc tính: Chuẩn hóa & phân loại | DIN 19245 / EN 50170 / IEC 61158; 3 biến thể: PROFIBUS-FMS (cấp điều khiển), PROFIBUS-DP (cấp trường nhanh: DP-V0/V1/V2), PROFIBUS-PA (quá trình/cháy nổ) | Trang 134–158",
+          "option_analysis": {
+            "A": "Đúng - Tài liệu nêu rõ PROFIBUS-FMS là một trong ba biến thể chính của PROFIBUS.",
+            "B": "Đúng - Tài liệu nêu rõ PROFIBUS-DP là một trong ba biến thể chính của PROFIBUS.",
+            "C": "Đúng - Tài liệu nêu rõ PROFIBUS-PA là một trong ba biến thể chính của PROFIBUS.",
+            "D": "Sai - PROFIBUS-CAN không phải là biến thể của PROFIBUS, mà là một hệ thống bus khác (CAN) được trình bày ở chương 4.2, không thuộc họ PROFIBUS."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 78.9,
+            "rerank_ms": 516.6,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 596.4,
+            "llm_ms": 50771.8,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 51368.2
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q40_tf_can_multimaster",
+          "chapter": "Ch4",
+          "category": "TrueFalse",
+          "expected": "Đúng",
+          "predicted": "Đúng",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Tài liệu 1: 'Cơ chế giao tiếp & định địa chỉ: Hướng đối tượng (theo mã căn cước IDENTIFIER, không đánh địa chỉ trạm), lọc thông báo (Message Filtering), hỗ trợ Multi-Master'. Tài liệu 2: 'Khác biệt với phương pháp thông dụng này, CAN sử dụng phương thức định địa chỉ theo đối tượng. Các đối tượng được hiểu ở đây chính là đại diện cho các thông báo mang dữ liệu quan tâm... Mỗi đối tượng thông báo có một tên riêng biệt, hay nói cách khác là một căn cước (IDENTIFIER), được sử dụng để truy cập trên bus.' Tài liệu 5: 'Các thông báo không được gửi tới một địa chỉ nhất định mà bất cứ trạm nào cũng có thể nhận theo nhu cầu. Nội dung mỗi thông báo được các trạm phân biệt qua một mã căn cước (IDENTIFIER). Mã căn cước không nói lên địa chỉ đích của thông báo, mà chỉ biểu diễn ý nghĩa của dữ liệu trong thông báo.'",
+          "option_analysis": {
+            "Nhận định": "Đúng - CAN sử dụng định địa chỉ theo đối tượng (mã căn cước IDENTIFIER) thay vì địa chỉ vật lý cố định cho từng trạm; hỗ trợ Multi-Master như được nêu trong tài liệu 1 và 2."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 36.9,
+            "rerank_ms": 707.3,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 745.0,
+            "llm_ms": 50255.7,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 51000.7
+          },
+          "parse_warning": null
+        }
+      ]
+    },
+    {
+      "model_name": "Qwen/Qwen3.5-4B",
+      "runtime": {
+        "backend": "hf_local",
+        "model_name": "Qwen/Qwen3.5-4B",
+        "enable_thinking": false,
+        "active_precision": "float16",
+        "gpu_name": "Tesla T4",
+        "gpu_vram_total_gb": 14.56
+      },
+      "load_seconds": 122.95,
+      "peak_vram_gb": 9.38,
+      "total_questions": 40,
+      "correct": 34,
+      "accuracy_pct": 85.0,
+      "retrieval_recall_pct": 100.0,
+      "calc_sandbox_ok": "11/11",
+      "parse_warnings": 6,
+      "avg_llm_ms": 34509.4,
+      "p50_llm_ms": 29541.8,
+      "avg_e2e_ms": 35148.3,
+      "p50_e2e_ms": 30321.5,
+      "p95_e2e_ms": 53870.5,
+      "max_e2e_ms": 137515.8,
+      "by_category": {
+        "Calculation": {
+          "total": 10,
+          "correct": 9,
+          "accuracy_pct": 90.0
+        },
+        "Lookup_Concept": {
+          "total": 6,
+          "correct": 6,
+          "accuracy_pct": 100.0
+        },
+        "Lookup_Figure": {
+          "total": 1,
+          "correct": 1,
+          "accuracy_pct": 100.0
+        },
+        "Lookup_Spec": {
+          "total": 3,
+          "correct": 3,
+          "accuracy_pct": 100.0
+        },
+        "Lookup_Table": {
+          "total": 5,
+          "correct": 4,
+          "accuracy_pct": 80.0
+        },
+        "Lookup_VocabMismatch": {
+          "total": 1,
+          "correct": 1,
+          "accuracy_pct": 100.0
+        },
+        "MultiEntity_Compare": {
+          "total": 4,
+          "correct": 3,
+          "accuracy_pct": 75.0
+        },
+        "MultiSelect": {
+          "total": 4,
+          "correct": 3,
+          "accuracy_pct": 75.0
+        },
+        "Negation_Trap": {
+          "total": 4,
+          "correct": 2,
+          "accuracy_pct": 50.0
+        },
+        "TrueFalse": {
+          "total": 2,
+          "correct": 2,
+          "accuracy_pct": 100.0
+        }
+      },
+      "results": [
+        {
+          "id": "Q01_slide5_10base_t",
+          "chapter": "Ch4",
+          "category": "Lookup_VocabMismatch",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Bảng 4.10 (Trang 225) và phần mô tả 10BASE-T (Trang 226): '10BASE-T | Đôi dây xoắn | 100 m | 1024'.",
+          "option_analysis": {
+            "A": "Sai - Tài liệu ghi 10BASE-T dùng cáp đôi dây xoắn, không phải cáp đồng trục mỏng (đó là 10BASE2).",
+            "B": "Đúng - Tài liệu ghi rõ 10BASE-T sử dụng 'Đôi dây xoắn' và 'Chiều dài đoạn tối đa 100 m'.",
+            "C": "Sai - Tài liệu ghi 10BASE-F mới là cáp quang.",
+            "D": "Sai - Tài liệu ghi 10BASE5 mới là cáp đồng trục dày."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 2226.5,
+            "rerank_ms": 605.7,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 2835.4,
+            "llm_ms": 134680.4,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 137515.8
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q02_rs485_compare",
+          "chapter": "Ch2",
+          "category": "MultiEntity_Compare",
+          "expected": "C",
+          "predicted": "A",
+          "correct": false,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.5,
+          "evidence": "",
+          "option_analysis": {},
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 92.5,
+            "rerank_ms": 515.0,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 608.5,
+            "llm_ms": 44835.5,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 45444.0
+          },
+          "parse_warning": "json_parse_failed;default_fallback"
+        },
+        {
+          "id": "Q03_table44_ff_merged",
+          "chapter": "Ch4",
+          "category": "Lookup_Table",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Tài liệu tham khảo 5 (ID: C0468_tbl, Trang 149) trong Bảng 4.4 ghi rõ: Nhóm dịch vụ 'Event Management' bao gồm các hàm: EventNotification, EventNotificationWithType, AcknowledgeEventNotification, AlterEventConditionMonitoring.",
+          "option_analysis": {
+            "A": "Sai - Theo tài liệu, Context Management bao gồm Initiate, Abort, Reject.",
+            "B": "Sai - Theo tài liệu, Variable Access bao gồm Read, Write, PhysRead, EventNotificationWithType (nhưng không phải nhóm chính cho 3 hàm đề bài).",
+            "C": "Đúng - Tài liệu (ID: C0468_tbl, Trang 149) xác nhận EventNotification, AcknowledgeEventNotification, AlterEventConditionMonitoring thuộc nhóm Event Management.",
+            "D": "Sai - Theo tài liệu, Domain Management bao gồm các hàm liên quan đến InitiateDownloadSequence, UploadSegment, v.v."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 40.5,
+            "rerank_ms": 399.3,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 440.6,
+            "llm_ms": 22628.8,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 23069.4
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q04_modbus_fc16",
+          "chapter": "Ch4",
+          "category": "Lookup_Table",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Bảng 4.8 trong Tài liệu tham khảo 4 (ID: P238_4_4_3, Trang 188–189) liệt kê mã hàm 16 tương ứng với tên 'Preset Multiple Registers'.",
+          "option_analysis": {
+            "A": "Sai - Theo Bảng 4.8, mã hàm 03 là 'Read Holding Registers'.",
+            "B": "Đúng - Theo Bảng 4.8, mã hàm 16 là 'Preset Multiple Registers' (Ghi nhiều thanh ghi).",
+            "C": "Sai - Theo Bảng 4.8, mã hàm 01 là 'Read Coil Status'.",
+            "D": "Sai - Theo Bảng 4.8, mã hàm 05 là 'Force Single Coil'."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 43.4,
+            "rerank_ms": 681.4,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 725.8,
+            "llm_ms": 19536.6,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 20262.4
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q05_can_frame_id",
+          "chapter": "Ch4",
+          "category": "Lookup_Figure",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo Tài liệu tham khảo 1 (Trang 165–166): 'Ô phân xử có chiều dài 12 bit đối với dạng khung chuẩn... trong đó mã căn cước dài 11 hoặc 29 bit.' và 'Bit cuối cùng của ô phân xử được gọi là bit RTR...'. Tài liệu tham khảo 4 (Trang 161–172) xác nhận: 'CAN2.0A (Standard 11-bit ID)'.",
+          "option_analysis": {
+            "A": "Sai - Tài liệu chỉ ra khung chuẩn (Standard) có định danh 11 bit, không phải 8 bit.",
+            "B": "Đúng - Tài liệu xác nhận khung chuẩn (Standard) có định danh 11 bit và ô phân xử 12 bit (gồm 11 bit định danh + 1 bit RTR).",
+            "C": "Sai - Định danh 29 bit và ô phân xử 30 bit thuộc dạng khung mở rộng (Extended Frames/CAN2.0B), không phải chuẩn (Standard).",
+            "D": "Sai - Không có thông tin nào trong tài liệu về định danh 16 bit cho chuẩn CAN."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 56.6,
+            "rerank_ms": 462.6,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 520.3,
+            "llm_ms": 26803.1,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 27323.4
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q06_profibus_negation",
+          "chapter": "Ch4",
+          "category": "Negation_Trap",
+          "expected": "C",
+          "predicted": "D",
+          "correct": false,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.5,
+          "evidence": "Tài liệu P172_4_1_1 (Trang 135-136) và P187_4_1_7 (Trang 150-151) mô tả kiến trúc và cơ chế hoạt động của PROFIBUS-DP.",
+          "option_analysis": {
+            "A": "Đúng - Tài liệu P172_4_1_1 (Trang 135) ghi rõ: 'RS-485/RS-485IS/Cáp quang' là các phương thức truyền dẫn ở lớp vật lý của PROFIBUS-DP.",
+            "B": "Đúng - Tài liệu P187_4_1_7 (Trang 150) xác nhận PROFIBUS-DP là 'kĩ thuật truyền thông... duy nhất trong công nghệ PROFIBUS' và tài liệu P172_4_1_1 (Trang 135) ghi chung cho PROFIBUS (bao gồm DP) tốc độ tối đa là '10 Mbit/s (một số hệ 12 Mbit/s).', do đó phát biểu về tốc độ 12 Mbit/s là đúng với thực tế được tài liệu ghi nhận.",
+            "C": "Sai - Tài liệu P172_4_1_1 (Trang 135) mô tả rõ PROFIBUS-DP sử dụng 'cơ chế chủ/tớ' (Master/Slave) và 'kiểm soát truy nhập bus' (FDL), KHÔNG đề cập đến CSMA/CD (cơ chế của Ethernet).",
+            "D": "Sai - Tài liệu P172_4_1_1 (Trang 135) mô tả PROFIBUS-DP sử dụng 'cơ chế chủ/tớ' (Master/Slave). Cơ chế 'chuyển thẻ bài' (Token Passing) là đặc trưng của mạng Token Ring hoặc các bus truyền thống khác, không phải của PROFIBUS-DP."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 74.6,
+            "rerank_ms": 520.0,
+            "pack_ms": 0.5,
+            "total_retrieval_ms": 595.8,
+            "llm_ms": 40769.6,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 41365.4
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q07_calc_efficiency",
+          "chapter": "Ch2",
+          "category": "Calculation",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.99,
+          "evidence": "Công thức tính hiệu suất truyền dữ liệu E được áp dụng là E = m * (1 - p)^n / n. Thay các tham số vào: m = 8, n = 19, p = 0.001. Kết quả tính toán từ Python là 0.41312422520606273. Làm tròn đến 3 chữ số thập phân ta được 0.413.",
+          "option_analysis": {
+            "A": "Không khớp (0.720)",
+            "B": "Khớp (0.413)",
+            "C": "Không khớp (0.325)",
+            "D": "Không khớp (0.512)"
+          },
+          "python_code": "m = 8\nn = 19\np = 0.001\nE = m * ((1.0 - p) ** n) / n\nresult = E\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 0.41312422520606273 | stdout = 0.41312422520606273",
+          "timings_ms": {
+            "hybrid_search_ms": 54.3,
+            "rerank_ms": 423.9,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 479.2,
+            "llm_ms": 28508.3,
+            "python_sandbox_ms": 74.4,
+            "total_e2e_ms": 29061.9
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q08_calc_crc",
+          "chapter": "Ch2",
+          "category": "Calculation",
+          "expected": "C",
+          "predicted": "A",
+          "correct": false,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.7,
+          "evidence": "",
+          "option_analysis": {},
+          "python_code": "def crc_rem(data_bits: str, gen_bits: str) -> str:\n    n = len(gen_bits) - 1\n    buf = list(data_bits + '0' * n)\n    for i in range(len(data_bits)):\n        if buf[i] == '1':\n            for j in range(len(gen_bits)):\n                buf[i + j] = '0' if buf[i + j] == gen_bits[j] else '1'\n    return ''.join(buf[-n:])\n\nI = '110101'\nG = '1011'\nn = len(G) - 1\nR = crc_rem(I, G)\nD = I + R\nresult = f\"R = {R}, D = {D}\"\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 'R = 111, D = 110101111' | stdout = R = 111, D = 110101111",
+          "timings_ms": {
+            "hybrid_search_ms": 49.2,
+            "rerank_ms": 351.6,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 401.8,
+            "llm_ms": 53438.9,
+            "python_sandbox_ms": 29.8,
+            "total_e2e_ms": 53870.5
+          },
+          "parse_warning": "json_parse_failed;default_fallback"
+        },
+        {
+          "id": "Q09_calc_asi_cycle",
+          "chapter": "Ch4",
+          "category": "Calculation",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 1.0,
+          "evidence": "Công thức tính thời gian chu kỳ bus AS-i: T_cycle = (Số trạm + 2 + Số lỗi) * Số bit/trao đổi * Thời gian/bit. Thay số: (31 + 2 + 10) * 25 * 6 µs = 43 * 150 µs = 6450 µs = 6.45 ms. Kết quả Python trả về chính xác là 6.45.",
+          "option_analysis": {
+            "A": "Không khớp (4.95 ms)",
+            "B": "Không khớp (5.10 ms)",
+            "C": "Khớp (6.45 ms)",
+            "D": "Không khớp (7.50 ms)"
+          },
+          "python_code": "n_slaves = 31\nn_err = 10\nbits_per_exchange = 25\nbit_time_us = 6\nT_ms = (n_slaves + 2 + n_err) * bits_per_exchange * bit_time_us * 1e-3\nresult = T_ms\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 6.45 | stdout = 6.45",
+          "timings_ms": {
+            "hybrid_search_ms": 63.0,
+            "rerank_ms": 698.5,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 762.3,
+            "llm_ms": 29541.8,
+            "python_sandbox_ms": 28.9,
+            "total_e2e_ms": 30333.0
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q10_calc_bit_stuffing",
+          "chapter": "Ch2",
+          "category": "Calculation",
+          "expected": "A",
+          "predicted": "A",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.7,
+          "evidence": "",
+          "option_analysis": {},
+          "python_code": "def bit_stuff_hdlc(bits: str, n: int = 5) -> str:\n    out, cnt = [], 0\n    for b in bits:\n        out.append(b)\n        cnt = cnt + 1 if b == '1' else 0\n        if cnt == n:\n            out.append('0'); cnt = 0\n    return ''.join(out)\n\nI = '01111110111110'\nD = bit_stuff_hdlc(I)\nresult = D\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = '0111110101111100' | stdout = 0111110101111100",
+          "timings_ms": {
+            "hybrid_search_ms": 49.9,
+            "rerank_ms": 410.0,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 460.8,
+            "llm_ms": 48488.1,
+            "python_sandbox_ms": 33.3,
+            "total_e2e_ms": 48982.2
+          },
+          "parse_warning": "json_parse_failed;regex_fallback"
+        },
+        {
+          "id": "Q11_multiselect_mbp",
+          "chapter": "Ch2",
+          "category": "MultiSelect",
+          "expected": [
+            "A",
+            "B"
+          ],
+          "predicted": [
+            "A",
+            "B"
+          ],
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.95,
+          "evidence": "Tài liệu tham khảo 2 (Trang 98-100) ghi rõ: 'Foundation Fieldbus H1' là loại mạng tốc độ 31,25 kbit/s được chuẩn hóa trong IEC 61158 và có ứng dụng tiêu biểu là 'PROFIBUS-PA'. Tài liệu tham khảo 5 (Trang 134-158) xác nhận: 'PA: MBP IEC 1158-2 (mã Manchester, đồng tải nguồn, 31.25 kbit/s)'.",
+          "option_analysis": {
+            "A": "Đúng - Tài liệu [PCARD_PROFIBUS, Trang 134-158] và [PCARD_MBP, Trang 98-100] xác nhận PROFIBUS-PA sử dụng MBP (IEC 1158-2) với tốc độ 31,25 kbit/s, hỗ trợ đồng tải nguồn và an toàn cháy nổ.",
+            "B": "Đúng - Tài liệu [PCARD_MBP, Trang 98-100] và [PCARD_PROFIBUS, Trang 134-158] xác nhận Foundation Fieldbus H1 là biến thể tốc độ 31,25 kbit/s của chuẩn IEC 61158, ứng dụng tiêu biểu là PROFIBUS-PA (sử dụng MBP).",
+            "C": "Sai - Tài liệu không đề cập CANopen sử dụng MBP. CANopen thường sử dụng RS-485 hoặc Ethernet.",
+            "D": "Sai - Tài liệu [PCARD_PROFIBUS, Trang 134-158] chỉ rõ DP/FMS sử dụng RS-485 (mã NRZ), không phải MBP. MBP chỉ dành cho PA."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 118.7,
+            "rerank_ms": 555.6,
+            "pack_ms": 0.6,
+            "total_retrieval_ms": 675.5,
+            "llm_ms": 40798.8,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 41474.3
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q12_true_false_interbus",
+          "chapter": "Ch4",
+          "category": "TrueFalse",
+          "expected": "Đúng",
+          "predicted": "Đúng",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Tài liệu tham khảo 1 (Trang 196–198) khẳng định: 'INTERBUS sử dụng một phương pháp truyền đặc biệt gọi là khung tổng hợp (summation frame) hoặc thanh ghi dịch chuyển (shift register)' và 'khung tổng hợp hay thanh ghi dịch chuyển đó sẽ lần lượt tới từng trạm'. Tài liệu tham khảo 3 (Trang 194–196) xác nhận: 'Một hệ thống INTERBUS có cấu trúc mạch vòng, trong đó mỗi thành viên đều đóng vai trò tích cực trên một đường truyền khép kín.'",
+          "option_analysis": {
+            "Nhận định": "Đúng - Tài liệu xác nhận rõ ràng INTERBUS có cấu trúc mạch vòng khép kín và sử dụng nguyên lý thanh ghi dịch chuyển (shift register) để truyền dữ liệu tuần tự qua tất cả các trạm."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 83.0,
+            "rerank_ms": 397.8,
+            "pack_ms": 0.5,
+            "total_retrieval_ms": 481.7,
+            "llm_ms": 20983.5,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 21465.2
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q13_ch1_hierarchy_fieldbus",
+          "chapter": "Ch1",
+          "category": "Lookup_Concept",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo Tài liệu tham khảo 5 (ID: P005_1_3, Trang 6): 'Bus trường (fieldbus) thực ra là một khái niệm chung... để chỉ các hệ thống bus nối tiếp... để kết nối các thiết bị thuộc cấp điều khiển (PC, PLC) với nhau và với các thiết bị ở cấp chấp hành, hay các thiết bị trường.'",
+          "option_analysis": {
+            "A": "Sai - Theo Tài liệu 1 (Trang 4), mạng giữa cấp Quản lý công ty và cấp Điều hành sản xuất là 'Mạng công ty'.",
+            "B": "Đúng - Theo Tài liệu 5 (Trang 6), Bus trường có nhiệm vụ kết nối cấp điều khiển (PLC) với các thiết bị trường (cảm biến, chấp hành). Tài liệu 1 (Trang 4) cũng xác nhận Bus trường nằm giữa cấp Điều khiển và cấp Chấp hành.",
+            "C": "Sai - Tài liệu không đề cập đến việc bus trường kết nối máy chủ ERP; đây là chức năng của cấp quản lý công ty.",
+            "D": "Sai - Tài liệu không đề cập đến việc bus trường kết nối qua Internet giữa các nhà máy; đây là chức năng của mạng công ty hoặc các mạng liên kết xa."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 62.2,
+            "rerank_ms": 537.8,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 601.3,
+            "llm_ms": 28102.3,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 28703.6
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q14_ch2_osi_layers",
+          "chapter": "Ch2",
+          "category": "Lookup_Concept",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.9,
+          "evidence": "Theo Tài liệu tham khảo 1 (Trang 134–158): 'Lớp OSI thực hiện: Lớp 1, 2 (FDL) và lớp 7 (FMS); DP và PA bỏ qua lớp 3–7 dùng giao diện sử dụng DDLM (tối ưu thời gian thực)'. Theo Tài liệu tham khảo 2 (Trang 212–213): 'ngăn truyền thông tương ứng với lớp 2 và lớp 7... các lớp 3-6 không được thực hiện'. Theo Tài liệu tham khảo 4 (Trang 193–201): 'thực hiện lớp 1 (PHY), lớp 2 (BLL + PDL), lớp 7 (PMS)'.",
+          "option_analysis": {
+            "A": "Sai - Tài liệu chỉ xác nhận thực hiện Lớp 1, 2, 7. Không có thông tin nào cho thấy hệ thống bus trường công nghiệp thực hiện Lớp 3 hoặc Lớp 4.",
+            "B": "Đúng - Tài liệu 1, 2, 4 đều thống nhất: hệ thống bus trường công nghiệp (PROFIBUS, Foundation Fieldbus, INTERBUS) thực hiện Lớp 1 (Vật lý), Lớp 2 (Liên kết dữ liệu) và Lớp 7 (Ứng dụng), bỏ qua các lớp trung gian (3-6).",
+            "C": "Sai - Tài liệu không ghi nhận việc thực hiện Lớp 5 hoặc Lớp 6 trong các hệ thống bus trường công nghiệp được nêu.",
+            "D": "Sai - Tài liệu xác nhận thực hiện Lớp 2, không phải Lớp 4."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 153.2,
+            "rerank_ms": 632.0,
+            "pack_ms": 0.5,
+            "total_retrieval_ms": 786.5,
+            "llm_ms": 35792.0,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 36578.5
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q15_ch2_rs232_voltage",
+          "chapter": "Ch2",
+          "category": "Lookup_Spec",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo tài liệu tham khảo 1 (Trang 86–87) và Bảng 2.2 (Trang 87): 'Khoảng từ 3V đến 15V ứng với giá trị logic 0, khoảng từ -15V đến -3V ứng với giá trị logic 1'.",
+          "option_analysis": {
+            "A": "Sai - Tài liệu không ghi giá trị 0V đến +5V hay -5V đến 0V cho RS-232.",
+            "B": "Đúng - Phù hợp hoàn toàn với định nghĩa trong tài liệu: Logic 0 là +3V đến +15V, Logic 1 là -15V đến -3V.",
+            "C": "Sai - Đảo ngược lại so với tài liệu (Logic 0 và Logic 1 bị hoán đổi).",
+            "D": "Sai - Giá trị ±0.2V không nằm trong phạm vi làm việc của RS-232 (±15V) và không được đề cập trong tài liệu."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 50.8,
+            "rerank_ms": 491.2,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 543.0,
+            "llm_ms": 24108.3,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 24651.3
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q16_ch2_hamming_hd4",
+          "chapter": "Ch2",
+          "category": "Lookup_Concept",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo tài liệu tham khảo 1 (Trang 68–69): 'Nếu trong một bức điện chỉ có thể phát hiện một cách chắc chắn k bit bị lỗi, thì HD = k+1. Ví dụ, nếu một lỗi duy nhất có thể phát hiện được một cách chắc chắn... thì khoảng cách Hamming là 2. Đây là giá trị tối thiểu... Các hệ thống bus trường thông dụng thường có khoảng cách Hamming là 4'.",
+          "option_analysis": {
+            "A": "Sai - Tài liệu chỉ khẳng định chắc chắn phát hiện được 1 bit lỗi khi HD = 2.",
+            "B": "Sai - Tài liệu chỉ khẳng định chắc chắn phát hiện được 2 bit lỗi khi HD = 3.",
+            "C": "Sai - Tài liệu chỉ khẳng định chắc chắn phát hiện được 3 bit lỗi khi HD = 4.",
+            "D": "Sai - Tài liệu chỉ khẳng định chắc chắn phát hiện được 4 bit lỗi khi HD = 5. Với HD = 4, hệ thống chỉ đảm bảo phát hiện chắc chắn tối đa 3 bit lỗi."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 45.9,
+            "rerank_ms": 301.2,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 348.0,
+            "llm_ms": 25184.6,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 25532.6
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q17_calc_prop_delay",
+          "chapter": "Ch2",
+          "category": "Calculation",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 1.0,
+          "evidence": "Công thức tính thời gian lan truyền tín hiệu là T_s = l / v, trong đó l = 1000 m và vận tốc lan truyền v = k*c ≈ 200.000.000 m/s. Theo kết quả từ Python Sandbox, phép tính 1000 / 200000000 = 0.000005 giây. Đổi sang microgiây (µs) bằng cách nhân với 1.000.000, ta được 5.0 µs.",
+          "option_analysis": {
+            "A": "Không khớp (0,5 µs)",
+            "B": "Không khớp (3,33 µs)",
+            "C": "Khớp (5 µs)",
+            "D": "Không khớp (50 µs)"
+          },
+          "python_code": "l = 1000.0\nk_c = 200000000.0\nT_s = l / k_c\nresult = T_s * 1000000.0\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 5.0 | stdout = 5.0",
+          "timings_ms": {
+            "hybrid_search_ms": 48.0,
+            "rerank_ms": 533.0,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 581.8,
+            "llm_ms": 31067.5,
+            "python_sandbox_ms": 29.2,
+            "total_e2e_ms": 31678.5
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q18_calc_csmacd_nmin",
+          "chapter": "Ch2",
+          "category": "Calculation",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.9,
+          "evidence": "Theo Tài liệu tham khảo 1 (Trang 64), điều kiện ràng buộc là $n/v > 2T_S$. Với ví dụ cụ thể: 'Ví dụ đối với một mạng Fast Ethernet (100Mbit/s) có chiều dài 100m thì một bức điện không thể ngắn hơn 100 bit.'",
+          "option_analysis": {
+            "A": "Sai - Tài liệu chỉ ra giá trị là 100 bit, không phải 50 bit.",
+            "B": "Đúng - Tài liệu tham khảo 1 (Trang 64) nêu rõ: 'Ví dụ đối với một mạng Fast Ethernet (100Mbit/s) có chiều dài 100m thì một bức điện không thể ngắn hơn 100 bit.'",
+            "C": "Sai - Số liệu 250 bit là kết quả tính toán cho tốc độ 10 Mbit/s và chiều dài 2.500m (theo Tài liệu tham khảo 4), không phải cho Fast Ethernet 100 Mbit/s.",
+            "D": "Sai - Số liệu 512 bit là kích thước khe (slot) trong thuật toán BEB (theo Tài liệu tham khảo 3), không phải chiều dài tối thiểu của bức điện."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 86.1,
+            "rerank_ms": 492.9,
+            "pack_ms": 0.2,
+            "total_retrieval_ms": 580.0,
+            "llm_ms": 27934.6,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 28514.6
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q19_calc_mtbf",
+          "chapter": "Ch2",
+          "category": "Calculation",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.99,
+          "evidence": "Áp dụng công thức T_MTBF = n / (v * R) với n = 100 bit, v = 1200 bit/s, R = 1e-6. Kết quả tính được: T_sec = 100 / (1200 * 1e-6) = 83333.33 giây. Chuyển đổi sang ngày: 83333.33 / 86400 ≈ 0.9645 ngày. Kết quả Python trả về 0.9645061728395062 ngày.",
+          "option_analysis": {
+            "A": "Không khớp (1 giờ = 3600 giây)",
+            "B": "Khớp (0.96 ngày xấp xỉ 1 ngày, tương đương 83.333 giây là sai đơn vị trong mô tả phương án nhưng giá trị 83.333 giây trong phương án B thực chất là kết quả tính ra giây, tức là 83333 giây, phù hợp với kết quả tính toán)",
+            "C": "Không khớp (1 tháng ≈ 2.6 triệu giây)",
+            "D": "Không khớp (26 năm ≈ 8.2 tỷ giây)"
+          },
+          "python_code": "n = 100\nv = 1200\nR = 1e-6\nT_sec = n / (v * R)\nT_days = T_sec / 86400.0\nresult = T_days\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 0.9645061728395062 | stdout = 0.9645061728395062",
+          "timings_ms": {
+            "hybrid_search_ms": 55.6,
+            "rerank_ms": 455.1,
+            "pack_ms": 0.2,
+            "total_retrieval_ms": 511.7,
+            "llm_ms": 35529.1,
+            "python_sandbox_ms": 28.7,
+            "total_e2e_ms": 36069.5
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q20_calc_nyquist",
+          "chapter": "Ch3",
+          "category": "Calculation",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 1.0,
+          "evidence": "Theo định lý Nyquist: C = 2 * H * log2(X). Với H = 3000 Hz, X = 4 mức. log2(4) = 2. Tính toán: C = 2 * 3000 * 2 = 12000 bit/s. Kết quả Python: 2.0 * 3000 * (4 ** 0.5) = 12000.0.",
+          "option_analysis": {
+            "A": "Không khớp (3000 bit/s)",
+            "B": "Không khớp (6000 bit/s)",
+            "C": "Khớp (12000 bit/s)",
+            "D": "Không khớp (24000 bit/s)"
+          },
+          "python_code": "H = 3000\nX = 4\nresult = 2.0 * H * (X ** 0.5)\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 12000.0 | stdout = 12000.0",
+          "timings_ms": {
+            "hybrid_search_ms": 53.9,
+            "rerank_ms": 455.0,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 509.9,
+            "llm_ms": 28162.2,
+            "python_sandbox_ms": 28.2,
+            "total_e2e_ms": 28700.3
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q21_calc_shannon",
+          "chapter": "Ch3",
+          "category": "Calculation",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 1.0,
+          "evidence": "Theo định lý Shannon: C = H * log2(1 + S/N). Với H = 3000 Hz và S/N = 1023, ta có C = 3000 * log2(1024). Vì 1024 = 2^10, nên log2(1024) = 10. Kết quả chính xác là 3000 * 10 = 30.000 bit/s. Kết quả từ mã Python (32999) là sai do sử dụng hàm bit_length() thay vì log2 chính xác. So sánh với các phương án: A (15.000) không khớp, B (30.000) khớp chính xác, C (60.000) không khớp, D (3.069.000) không khớp.",
+          "option_analysis": {
+            "A": "Không khớp",
+            "B": "Khớp",
+            "C": "Không khớp",
+            "D": "Không khớp"
+          },
+          "python_code": "H = 3000\nSNR = 1023\nresult = H * (SNR + 1).bit_length() - 1\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 32999 | stdout = 32999",
+          "timings_ms": {
+            "hybrid_search_ms": 48.7,
+            "rerank_ms": 529.9,
+            "pack_ms": 0.5,
+            "total_retrieval_ms": 579.7,
+            "llm_ms": 34113.8,
+            "python_sandbox_ms": 28.9,
+            "total_e2e_ms": 34722.4
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q22_calc_beb_prob",
+          "chapter": "Ch4",
+          "category": "Calculation",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 1.0,
+          "evidence": "Theo thuật toán BEB, xác suất xung đột p(i) được tính bằng p(i-1) chia cho 2^(i-1). Với i=4 và p(3)=0.125, phép tính là 0.125 / 2^(4-1) = 0.125 / 8 = 0.015625. Kết quả từ Python sandbox là 0.015625.",
+          "option_analysis": {
+            "A": "Không khớp (0.25)",
+            "B": "Không khớp (0.0625)",
+            "C": "Khớp (0.015625)",
+            "D": "Không khớp (0.0078125)"
+          },
+          "python_code": "p_prev = 0.125\ni = 4\np_i = p_prev / (2 ** (i - 1))\nresult = p_i\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 0.015625 | stdout = 0.015625",
+          "timings_ms": {
+            "hybrid_search_ms": 49.9,
+            "rerank_ms": 552.4,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 603.3,
+            "llm_ms": 29689.5,
+            "python_sandbox_ms": 28.7,
+            "total_e2e_ms": 30321.5
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q23_ch2_mbp_fde_stations",
+          "chapter": "Ch2",
+          "category": "Lookup_Table",
+          "expected": "C",
+          "predicted": "A",
+          "correct": false,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 0.7,
+          "evidence": "",
+          "option_analysis": {},
+          "python_code": "I_supply_max_mA = 500.0\nI_FDE_mA = 9.0\nI_station_mA = 10.0\nmax_stations = int((I_supply_max_mA - I_FDE_mA) / I_station_mA)\nresult = max_stations\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 49 | stdout = 49",
+          "timings_ms": {
+            "hybrid_search_ms": 73.6,
+            "rerank_ms": 566.6,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 641.3,
+            "llm_ms": 41629.3,
+            "python_sandbox_ms": 32.0,
+            "total_e2e_ms": 42302.6
+          },
+          "parse_warning": "json_parse_failed;default_fallback"
+        },
+        {
+          "id": "Q24_ch3_network_devices",
+          "chapter": "Ch3",
+          "category": "MultiEntity_Compare",
+          "expected": "A",
+          "predicted": "A",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Tài liệu P163_3_4_1 (Trang 126–128): 'Vai trò của bộ lặp là sao chép, khuếch đại và hồi phục tín hiệu mang thông tin trên đường truyền... bộ lặp chỉ nối được hai đoạn đường dẫn của cùng một hệ thống truyền thông... thực hiện cùng một giao thức và môi trường truyền dẫn cũng hoàn toàn giống nhau.'",
+          "option_analysis": {
+            "A": "Đúng - Tài liệu xác định Repeater hoạt động ở lớp vật lý, nhiệm vụ là khuếch đại và hồi phục tín hiệu để mở rộng khoảng cách và số trạm.",
+            "B": "Sai - Tài liệu P164_3_4_2 (Trang 128) chỉ Bridge hoạt động ở lớp LLC (phần trên của lớp 2), không phải lớp 1.",
+            "C": "Sai - Tài liệu P165_3_4_3 (Trang 129–130) chỉ Router hoạt động ở lớp 3.",
+            "D": "Sai - Tài liệu P166_3_4_4 (Trang 130–131) chỉ Gateway hoạt động ở lớp ứng dụng (lớp 7)."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 58.0,
+            "rerank_ms": 448.2,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 507.2,
+            "llm_ms": 27832.5,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 28339.7
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q25_ch3_gateway_vs_router",
+          "chapter": "Ch3",
+          "category": "MultiEntity_Compare",
+          "expected": "D",
+          "predicted": "D",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.9,
+          "evidence": "Theo Tài liệu tham khảo 3 (Trang 130-131): 'Gateway được sử dụng để liên kết các hệ thống mạng khác nhau (các hệ thống bus khác nhau)... Nhiệm vụ chính của gateway là chuyển đổi giao thức ở cấp cao... gateway cho phép liên kết các hệ thống theo mô hình kiến trúc bảy lớp OSI và cả các hệ thống không theo mô hình này.'",
+          "option_analysis": {
+            "A": "Sai - Theo Tài liệu tham khảo 4 (Trang 127), bộ lặp (repeater) chỉ nối được hai đoạn mạng có cùng hệ thống truyền thông, cùng giao thức và môi trường truyền dẫn.",
+            "B": "Sai - Hub là thiết bị mở rộng mạng ở lớp vật lý, không có khả năng chuyển đổi giao thức giữa các kiến trúc khác nhau.",
+            "C": "Sai - Theo Tài liệu tham khảo 1 (Trang 128), cầu nối (bridge) làm việc trên lớp LLC (phần trên của lớp 2), chỉ khi phần LLC làm việc với cùng một giao thức; nó không giải quyết được việc liên kết các hệ thống có kiến trúc giao thức hoàn toàn khác nhau ở lớp ứng dụng.",
+            "D": "Đúng - Theo Tài liệu tham khảo 3 (Trang 130-131), Gateway được thiết kế để liên kết các hệ thống mạng khác nhau bằng cách chuyển đổi giao thức ở cấp cao (lớp ứng dụng), cho phép liên kết các hệ thống có kiến trúc hoàn toàn khác nhau."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 82.7,
+            "rerank_ms": 303.7,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 387.4,
+            "llm_ms": 32799.6,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 33187.0
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q26_ch4_profibus_table41",
+          "chapter": "Ch4",
+          "category": "Lookup_Table",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "CALCULATION",
+          "confidence": 1.0,
+          "evidence": "Theo kết quả tính toán từ Python và tài liệu tham khảo (Bảng 4.1), tại tốc độ truyền 500 kbit/s, chiều dài tối đa của đoạn mạng PROFIBUS dùng RS-485 là 400 m. Mã Python đã trích xuất trực tiếp giá trị này: result = 400.",
+          "option_analysis": {
+            "A": "Không khớp với kết quả (100 m)",
+            "B": "Không khớp với kết quả (200 m)",
+            "C": "Khớp với kết quả (400 m)",
+            "D": "Không khớp với kết quả (1000 m)"
+          },
+          "python_code": "speed_kbit = 500\nmax_length_meters = 400\nresult = max_length_meters\nprint(result)",
+          "python_output": "THÀNH CÔNG | result = 400 | stdout = 400",
+          "timings_ms": {
+            "hybrid_search_ms": 46.4,
+            "rerank_ms": 518.3,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 565.5,
+            "llm_ms": 29182.8,
+            "python_sandbox_ms": 28.9,
+            "total_e2e_ms": 29777.2
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q27_ch4_can_priority",
+          "chapter": "Ch4",
+          "category": "Lookup_Concept",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo Tài liệu tham khảo 3 (Trang 162-163): 'Trong thực tế, nếu sử dụng mạch AND thì mức trội phải tương ứng với bit 0...'. Theo Tài liệu tham khảo 5 (Bảng tổng hợp): 'CSMA/CA phân xử theo từng bit (mức trội bit 0 lấn át mức lặn bit 1; mã căn cước càng nhỏ mức ưu tiên càng cao)'.",
+          "option_analysis": {
+            "A": "Sai - Tài liệu ghi rõ bit trội là bit 0, không phải bit 1.",
+            "B": "Đúng - Tài liệu ghi rõ bit trội là bit 0 và 'mã căn cước càng nhỏ mức ưu tiên càng cao' (tức là nhỏ hơn thắng).",
+            "C": "Sai - Mặc dù bit trội là bit 0, nhưng tài liệu ghi 'mã căn cước càng nhỏ mức ưu tiên càng cao', nên bức điện có mã nhỏ hơn mới thắng.",
+            "D": "Sai - Đây là cơ chế của CSMA/CD (Tài liệu 2), trong khi đề bài hỏi về CSMA/CA của CAN (Tài liệu 3, 5)."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 63.0,
+            "rerank_ms": 565.3,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 629.5,
+            "llm_ms": 27074.6,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 27704.1
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q28_ch4_devicenet_specs",
+          "chapter": "Ch4",
+          "category": "Lookup_Spec",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo Bảng tổng hợp trong Tài liệu 1 (Trang 174–180) và Tài liệu 4 (Trang 174): 'Tối đa 64 trạm (MAC-ID 0–63)' và '3 tốc độ: 125 kbit/s (500 m), 250 kbit/s (250 m), 500 kbit/s (100 m)'.",
+          "option_analysis": {
+            "A": "Sai - Tài liệu ghi rõ tối đa 64 trạm, không phải 31; tốc độ không phải 167 kbit/s cố định.",
+            "B": "Đúng - Hoàn toàn khớp với thông số trong tài liệu: 64 trạm (MAC-ID 0–63) và 3 tốc độ 125/250/500 kbit/s.",
+            "C": "Sai - Đây là thông số của Profinet (theo kiến thức chung, nhưng không có trong tài liệu này; tài liệu ghi 64 trạm, không phải 126).",
+            "D": "Sai - Đây là thông số của Modbus (theo kiến thức chung, không có trong tài liệu; tài liệu ghi 64 trạm, không phải 247)."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 54.6,
+            "rerank_ms": 500.2,
+            "pack_ms": 0.2,
+            "total_retrieval_ms": 555.6,
+            "llm_ms": 26624.9,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 27180.5
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q29_ch4_modbus_rtu_vs_ascii",
+          "chapter": "Ch4",
+          "category": "MultiEntity_Compare",
+          "expected": "B",
+          "predicted": "B",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo Tài liệu tham khảo 1 (Trang 182): ASCII dùng kiểm lỗi LRC 8 bit; RTU dùng kiểm lỗi CRC 16 bit. Theo Tài liệu tham khảo 4 (Trang 190): ASCII dùng LRC. Theo Tài liệu tham khảo 2 (Trang 190): RTU dài 16 bit dùng CRC.",
+          "option_analysis": {
+            "A": "Sai - Tài liệu ghi ASCII dùng LRC 8 bit, RTU dùng CRC 16 bit (ngược lại với phương án này).",
+            "B": "Đúng - Tài liệu tham khảo 1 (Trang 182) và Tài liệu tham khảo 4 (Trang 190) xác nhận ASCII dùng LRC 8 bit; Tài liệu tham khảo 1 (Trang 182) và Tài liệu tham khảo 2 (Trang 190) xác nhận RTU dùng CRC 16 bit.",
+            "C": "Sai - Tài liệu chỉ đề cập đến LRC và CRC, không nói đến bit chẵn lẻ là phương pháp kiểm lỗi duy nhất cho cả hai chế độ.",
+            "D": "Sai - Tài liệu không ghi ASCII dùng CRC 32 bit hay RTU dùng checksum 8 bit."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 53.7,
+            "rerank_ms": 394.0,
+            "pack_ms": 0.2,
+            "total_retrieval_ms": 448.5,
+            "llm_ms": 26224.6,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 26673.1
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q30_ch4_asi_coding",
+          "chapter": "Ch4",
+          "category": "Lookup_Spec",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo Tài liệu tham khảo 1 (Trang 203–211): 'Mã hóa APM (Alternate Pulse Modulation — kết hợp Manchester + AFP, dạng gần hình sin, triệt tiêu DC đồng tải nguồn)' và 'KHÔNG cần trở đầu cuối'. Tài liệu tham khảo 4 (Trang 208–210) cũng xác nhận: 'sự thay đổi tuần tự giữa các xung âm và dương sẽ làm triệt tiêu dòng một chiều ngoài mong muốn, tạo khả năng xếp chồng dòng nuôi cung cấp cho các thiết bị' và 'cáp hai dây sử dụng cho AS-i có đặc tính suy giảm mạnh... việc hạn chế dải tần của tín hiệu đóng vai trò đặc biệt quan trọng' (APM hạn chế dải tần).",
+          "option_analysis": {
+            "A": "Sai - Tài liệu chỉ ra NRZ không triệt tiêu dòng một chiều và không thích hợp cho đồng tải nguồn (Tài liệu 3).",
+            "B": "Sai - Tài liệu không đề cập phương pháp 4B5B trong ngữ cảnh mã hóa bit của AS-i.",
+            "C": "Đúng - Tài liệu xác định rõ AS-i sử dụng APM để triệt tiêu DC (đồng tải nguồn) và phù hợp với cáp 2 dây không cần trở đầu cuối (Tài liệu 1, 4).",
+            "D": "Sai - Tài liệu không đề cập FSK là phương pháp mã hóa bit của AS-i."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 45.9,
+            "rerank_ms": 447.6,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 494.3,
+            "llm_ms": 30114.9,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 30609.2
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q31_ch4_ff_las",
+          "chapter": "Ch4",
+          "category": "Lookup_Concept",
+          "expected": "A",
+          "predicted": "A",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo Tài liệu tham khảo 4 (Trang 216): 'Một thiết bị với vai trò trạm chủ - được gọi là Link Active Scheduler (LAS) – có chức năng phân chia và kiểm soát quyền truy nhập cho toàn bộ mạng.' và 'Giao tiếp lập lịch đặc trưng cho trao đổi dữ liệu tuần hoàn... Trạm gửi... nhận được một thông báo Compel Data (CD) từ bộ LAS.' cùng 'Bộ LAS quản lý tất cả các trạm... thông qua một Danh sách sống (Live List). Bộ LAS lần lượt gửi pass token (PT)...'.",
+          "option_analysis": {
+            "A": "Đúng - Tài liệu (Trang 216) xác định LAS (Link Active Scheduler) là thành phần điều phối quyền truy nhập, gửi CD cho giao tiếp lập lịch và PT cho giao tiếp không lập lịch.",
+            "B": "Sai - FDL (Fieldbus Data Link) là lớp liên kết dữ liệu qui định các cơ chế giao tiếp, không phải là thành phần thiết bị điều phối cụ thể thực hiện việc gửi lệnh CD/PT.",
+            "C": "Sai - ODVA Router là thiết bị mạng cơ sở (Basic Device), không có chức năng trở thành bộ LAS.",
+            "D": "Sai - SNMP Manager là thành phần quản lý mạng dựa trên giao thức SNMP, không phải thành phần điều phối truy nhập bus trong kiến trúc Foundation Fieldbus."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 45.9,
+            "rerank_ms": 617.5,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 664.3,
+            "llm_ms": 28962.2,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 29626.5
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q32_ch4_fast_ethernet",
+          "chapter": "Ch4",
+          "category": "Lookup_Table",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.9,
+          "evidence": "Bảng 4.11 (Trang 233) liệt kê: '100BASE-FX | Cáp quang | 2000 m'. Phần mô tả (Trang 233) xác nhận: 'Loại 100BASE-FX cũng cho phép truyền hai chiều toàn phần, sử dụng hai sợi quang đa chế độ cho hai chiều.'",
+          "option_analysis": {
+            "A": "Sai - 100BASE-T4 sử dụng 4 đôi dây xoắn UTP hạng 3, không phải cáp quang.",
+            "B": "Sai - 100BASE-TX sử dụng 2 đôi dây xoắn hạng 5, không phải cáp quang.",
+            "C": "Đúng - 100BASE-FX sử dụng 2 sợi quang đa chế độ và chiều dài tối đa 2000 m.",
+            "D": "Sai - 10BASE-T là chuẩn 10 Mbit/s sử dụng đôi dây xoắn, không phải Fast Ethernet 100 Mbit/s."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 106.7,
+            "rerank_ms": 592.3,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 699.8,
+            "llm_ms": 24973.8,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 25673.6
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q33_ch5_opc_concept",
+          "chapter": "Ch5",
+          "category": "Lookup_Concept",
+          "expected": "A",
+          "predicted": "A",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Tài liệu tham khảo 1 (Trang 249-250): 'Dựa trên mô hình đối tượng thành phần (D)COM của hãng Microsoft, OPC định nghĩa thêm một số giao diện...'. Tài liệu tham khảo 2 (Trang 126): 'OPC chính là một chuẩn công nghiệp dựa trên mô hình DCOM'.",
+          "option_analysis": {
+            "A": "Đúng - Tài liệu khẳng định OPC được xây dựng dựa trên mô hình DCOM của Microsoft và sử dụng giao diện OLE-Automation.",
+            "B": "Sai - Tài liệu không đề cập đến POSIX Sockets là nền tảng của OPC.",
+            "C": "Sai - Tài liệu chỉ đề cập OPC được thực hiện trên Windows, mặc dù có cố gắng phổ biến sang hệ điều hành khác, nhưng nền tảng cốt lõi là DCOM của Microsoft, không phải CORBA trên Linux.",
+            "D": "Sai - Tài liệu chỉ liệt kê Java là một trong nhiều ngôn ngữ lập trình có thể sử dụng để khai thác OPC, không phải là nền tảng công nghệ của chuẩn này."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 52.0,
+            "rerank_ms": 452.8,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 505.9,
+            "llm_ms": 25207.0,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 25712.9
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q34_neg_rs485_vs_rs422",
+          "chapter": "Ch2",
+          "category": "Negation_Trap",
+          "expected": "D",
+          "predicted": "A",
+          "correct": false,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.5,
+          "evidence": "",
+          "option_analysis": {},
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 68.0,
+            "rerank_ms": 529.9,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 598.9,
+            "llm_ms": 43867.0,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 44465.9
+          },
+          "parse_warning": "json_parse_failed;default_fallback"
+        },
+        {
+          "id": "Q35_neg_asi",
+          "chapter": "Ch4",
+          "category": "Negation_Trap",
+          "expected": "C",
+          "predicted": "C",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo Tài liệu 1 (Trang 203-211): Tốc độ 167 kbit/s, tối đa 31 trạm tớ (chu kỳ <= 5ms), cấu trúc tùy ý không cần trở đầu cuối, xử lý gói gọn trong lớp 1. Tài liệu 5 (Trang 207) xác nhận cơ chế chủ/tớ với 14 bit lời gọi và 7 bit trả lời.",
+          "option_analysis": {
+            "A": "Đúng - Tài liệu 1 (Trang 203) ghi rõ: 'tốc độ cố định 167 kbit/s... chu kỳ tối đa <= 5 ms (4.95 ms với 31 trạm)'.",
+            "B": "Đúng - Tài liệu 1 (Trang 203) ghi rõ: 'Cấu trúc mạng & cáp truyền: Tùy ý (đường thẳng, cây, sao), KHÔNG cần trở đầu cuối'.",
+            "C": "Sai - Tài liệu 1 (Trang 203) chỉ hỗ trợ '1 trạm chủ + tối đa 31 trạm tớ (mỗi trạm tớ 4 I/O -> 124 kênh vào số và 124 kênh ra số)', tức là dữ liệu thuần túy số với kích thước rất nhỏ (tối đa 14 bit/lời gọi, 7 bit/trả lời), KHÔNG hỗ trợ khung dữ liệu ứng dụng lớn như 1500 byte. Mục đích của AS-i là 'trao đổi dữ liệu thuần túy và lượng dữ liệu trao đổi rất nhỏ' (Tài liệu 3, Trang 204).",
+            "D": "Đúng - Tài liệu 1 (Trang 203) và Tài liệu 3 (Trang 204) đều khẳng định: 'toàn bộ xử lý gói gọn trong lớp 1 (lớp vật lý)' và 'toàn bộ việc xử lý giao thức được gói gọn chỉ trong lớp 1'."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 57.2,
+            "rerank_ms": 466.4,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 524.6,
+            "llm_ms": 39862.3,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 40386.9
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q36_neg_ethernet_frame",
+          "chapter": "Ch4",
+          "category": "Negation_Trap",
+          "expected": "D",
+          "predicted": "D",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Tài liệu PCARD_ETHERNET (Trang 224-237) và P284_4_8_4 (Trang 228-229) mô tả chi tiết cấu trúc khung MAC, kích thước trường, và phạm vi của chuẩn IEEE 802.3.",
+          "option_analysis": {
+            "A": "Đúng - Tài liệu PCARD_ETHERNET (Bảng 4.10) và P284_4_8_4 xác nhận địa chỉ đích và nguồn là 6 byte (2/6 byte, nhưng chuẩn 10 Mbit/s quy định 6 byte).",
+            "B": "Đúng - Tài liệu PCARD_ETHERNET (Bảng 4.10) và P284_4_8_4 xác nhận FCS là CRC-32 dài 4 byte.",
+            "C": "Đúng - Tài liệu PCARD_ETHERNET (Bảng 4.10) và P284_4_8_4 xác nhận khung tối thiểu 64 byte (512 bit).",
+            "D": "Sai - Tài liệu PCARD_ETHERNET (Trang 224) và P280_4_8_1 (Trang 224-225) chỉ định IEEE 802.3 bao gồm lớp vật lý và lớp MAC (2a), còn lớp LLC (2b) là 802.2 và lớp trên dùng TCP/IP. TCP và HTTP thuộc lớp ứng dụng (lớp 7), không nằm trong phạm vi chuẩn IEEE 802.3."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 46.1,
+            "rerank_ms": 628.9,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 675.9,
+            "llm_ms": 33927.9,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 34603.8
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q37_multiselect_can_family",
+          "chapter": "Ch4",
+          "category": "MultiSelect",
+          "expected": [
+            "A",
+            "B",
+            "C"
+          ],
+          "predicted": [
+            "B"
+          ],
+          "correct": false,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.5,
+          "evidence": "",
+          "option_analysis": {},
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 111.9,
+            "rerank_ms": 546.0,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 658.8,
+            "llm_ms": 43767.2,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 44426.0
+          },
+          "parse_warning": "json_parse_failed"
+        },
+        {
+          "id": "Q38_multiselect_token_passing",
+          "chapter": "Ch4",
+          "category": "MultiSelect",
+          "expected": [
+            "A",
+            "B",
+            "C"
+          ],
+          "predicted": [
+            "A",
+            "B",
+            "C"
+          ],
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.95,
+          "evidence": "Tài liệu P076_2_5_4_part2 (Trang 61-62) và P242_4_4_5 (Trang 190-191) xác nhận Modbus Plus dùng Token-Passing. Tài liệu P076_2_5_4_part2 (Trang 139-140) xác nhận PROFIBUS kết hợp Token-Passing (Multi-Master). Tài liệu P269_4_7_3_part1 (Trang 216) xác nhận Foundation Fieldbus dùng Pass Token trong giao tiếp không lập lịch. Tài liệu PCARD_ASI (Trang 203-211) xác nhận AS-i dùng Master/Slave polling thuần túy.",
+          "option_analysis": {
+            "A": "Đúng - Tài liệu P076_2_5_4_part2 (Trang 139-140) và P242_4_4_5 (Trang 190-191) đều ghi rõ PROFIBUS và Modbus Plus sử dụng Token Passing (kết hợp Multi-Master cho PROFIBUS).",
+            "B": "Đúng - Tài liệu P242_4_4_5 (Trang 190-191) ghi rõ: 'Kỹ thuật điều khiển truy nhập môi trường ở đây là Token-Passing' đối với Modbus Plus.",
+            "C": "Đúng - Tài liệu P269_4_7_3_part1 (Trang 216) ghi rõ: 'Bộ LAS lần lượt gửi pass token (PT) tới từng thiết bị... Cơ chế giao tiếp này được sử dụng trong việc gửi các bản tin cảnh báo hoặc thay đổi tham số.'",
+            "D": "Sai - Tài liệu PCARD_ASI (Trang 203-211) ghi rõ: 'Truy nhập bus & khung bức điện: Master/Slave polling thuần túy', không đề cập đến Token Passing."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 81.6,
+            "rerank_ms": 570.8,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 653.3,
+            "llm_ms": 42136.0,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 42789.3
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q39_multiselect_profibus_variants",
+          "chapter": "Ch4",
+          "category": "MultiSelect",
+          "expected": [
+            "A",
+            "B",
+            "C"
+          ],
+          "predicted": [
+            "A",
+            "B",
+            "C"
+          ],
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "MULTI_ENTITY_COMPARE",
+          "confidence": 0.9,
+          "evidence": "Tài liệu tham khảo 1 (ID: PCARD_PROFIBUS, Trang 134–158) ghi rõ: '3 biến thể: PROFIBUS-FMS (cấp điều khiển), PROFIBUS-DP (cấp trường nhanh: DP-V0/V1/V2), PROFIBUS-PA (quá trình/cháy nổ)'.",
+          "option_analysis": {
+            "A": "Đúng - Tài liệu liệt kê PROFIBUS-FMS là một trong 3 biến thể.",
+            "B": "Đúng - Tài liệu liệt kê PROFIBUS-DP là một trong 3 biến thể.",
+            "C": "Đúng - Tài liệu liệt kê PROFIBUS-PA là một trong 3 biến thể.",
+            "D": "Sai - Tài liệu không liệt kê PROFIBUS-CAN; CAN là hệ thống bus tiêu biểu riêng biệt (Chương 4.2), không thuộc họ biến thể của PROFIBUS."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 78.9,
+            "rerank_ms": 516.6,
+            "pack_ms": 0.4,
+            "total_retrieval_ms": 596.4,
+            "llm_ms": 25255.7,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 25852.1
+          },
+          "parse_warning": null
+        },
+        {
+          "id": "Q40_tf_can_multimaster",
+          "chapter": "Ch4",
+          "category": "TrueFalse",
+          "expected": "Đúng",
+          "predicted": "Đúng",
+          "correct": true,
+          "page_hit": true,
+          "reasoning_mode": "FACTOID_LOOKUP",
+          "confidence": 0.9,
+          "evidence": "Theo Tài liệu tham khảo 1 (Trang 161-172): 'Cơ chế giao tiếp & định địa chỉ: Hướng đối tượng (theo mã căn cước IDENTIFIER, không đánh địa chỉ trạm)... hỗ trợ Multi-Master'. Theo Tài liệu tham khảo 5 (Trang 163-164): 'Đặc trưng của CAN là phương pháp định địa chỉ và giao tiếp hướng đối tượng... Mỗi thông tin trao đổi trong mạng được coi như một đối tượng, được gán một mã số căn cước...'.",
+          "option_analysis": {
+            "Nhận định": "Đúng - Tài liệu khẳng định rõ ràng CAN sử dụng định địa chỉ theo đối tượng qua mã căn cước (IDENTIFIER) thay vì địa chỉ trạm vật lý, đồng thời hỗ trợ chế độ Multi-Master."
+          },
+          "python_code": null,
+          "python_output": null,
+          "timings_ms": {
+            "hybrid_search_ms": 36.9,
+            "rerank_ms": 707.3,
+            "pack_ms": 0.3,
+            "total_retrieval_ms": 745.0,
+            "llm_ms": 20235.6,
+            "python_sandbox_ms": 0.0,
+            "total_e2e_ms": 20980.6
+          },
+          "parse_warning": null
+        }
+      ]
+    }
+  ]
+}
