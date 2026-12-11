@@ -101,6 +101,21 @@ class RAGAnswer:
 # ==============================================================================
 # JSON PARSING & ANSWER NORMALIZATION (0% CRASH)
 # ==============================================================================
+def sanitize_parsed_verdict(obj: dict[str, Any]) -> dict[str, Any]:
+    """
+    Kéo các trường `final_answer`, `confidence`, `evidence` ra cấp top-level
+    nếu LLM nhỏ (4B) lỡ đóng ngoặc `}` muộn khiến chúng bị lồng vào trong `option_analysis`.
+    """
+    oa = obj.get("option_analysis")
+    if isinstance(oa, dict):
+        for misplaced_key in ("final_answer", "confidence", "evidence"):
+            if misplaced_key in oa:
+                val = oa.pop(misplaced_key)
+                if misplaced_key not in obj or obj[misplaced_key] in (None, "", []):
+                    obj[misplaced_key] = val
+    return obj
+
+
 def extract_json_object(raw_text: str) -> dict[str, Any] | None:
     """Trích xuất JSON object từ chuỗi LLM (kể cả khi bọc markdown hoặc dư chữ)."""
     text = raw_text.strip()
@@ -124,17 +139,37 @@ def extract_json_object(raw_text: str) -> dict[str, Any] | None:
         try:
             obj = json.loads(cand)
             if isinstance(obj, dict):
-                return obj
+                return sanitize_parsed_verdict(obj)
         except json.JSONDecodeError:
             # Thử sửa lỗi trailing comma phổ biến ở model nhỏ
             repaired = re.sub(r",\s*([}\]])", r"\1", cand)
             try:
                 obj = json.loads(repaired)
                 if isinstance(obj, dict):
-                    return obj
+                    return sanitize_parsed_verdict(obj)
             except json.JSONDecodeError:
                 continue
     return None
+
+
+def _infer_from_option_analysis(
+    option_analysis: dict[str, Any] | None,
+    valid_keys: list[str],
+    is_negated: bool,
+) -> list[str]:
+    """Suy ra danh sách phương án khớp từ option_analysis khi final_answer bị thiếu/cắt cụt."""
+    if not isinstance(option_analysis, dict):
+        return []
+    matched: list[str] = []
+    for k in valid_keys:
+        val = str(option_analysis.get(k) or option_analysis.get(k.lower()) or "").strip().lower()
+        if not val:
+            continue
+        is_false = val.startswith(("sai", "không đúng", "không khớp", "false"))
+        is_true = val.startswith(("đúng", "khớp", "chính xác", "true")) and not is_false
+        if (is_negated and is_false) or (not is_negated and is_true):
+            matched.append(k)
+    return matched
 
 
 def normalize_final_answer(
@@ -142,6 +177,8 @@ def normalize_final_answer(
     answer_format: str,
     options: dict[str, str] | None,
     raw_text: str = "",
+    option_analysis: dict[str, Any] | None = None,
+    is_negated: bool = False,
 ) -> tuple[str | list[str], str | None]:
     """
     Chuẩn hóa `final_answer` về đúng định dạng thi đấu.
@@ -170,12 +207,22 @@ def normalize_final_answer(
                 if ch in valid_keys and ch not in letters:
                     letters.append(ch)
         if not letters and raw_text:
-            m = re.search(r"(?:đáp\s+án|final_answer)[^A-F]{0,25}([A-F](?:[\s,;và]+[A-F])*)", raw_text, re.I)
-            if m:
-                for ch in re.findall(r"[A-F]", m.group(1).upper()):
-                    if ch in valid_keys and ch not in letters:
-                        letters.append(ch)
+            for pat in (
+                r'"final_answer"\s*:\s*\[([^\]]*)(?:\]|$)',
+                r'"final_answer"\s*:\s*"([^"]+)"',
+                r"(?:đáp\s+án|final_answer)[^A-F]{0,25}([A-F](?:[\s,;và]+[A-F])*)",
+            ):
+                m = re.search(pat, raw_text, re.I)
+                if m:
+                    for ch in re.findall(r"\b([A-F])\b", m.group(1).upper()):
+                        if ch in valid_keys and ch not in letters:
+                            letters.append(ch)
+                    if letters:
+                        break
         if not letters:
+            inferred = _infer_from_option_analysis(option_analysis, valid_keys, is_negated)
+            if inferred:
+                return sorted(inferred), "inferred_from_option_analysis"
             return [valid_keys[0]], "fallback_multi_select"
         return sorted(letters), None
 
@@ -205,11 +252,16 @@ def normalize_final_answer(
     if raw_text:
         for pat in (
             r'"final_answer"\s*:\s*"([A-F])"',
+            r'"final_answer"\s*:\s*\[\s*"([A-F])"',
             r"(?:đáp\s+án\s+(?:đúng\s+)?(?:là|:)|chọn)\s*\*?\*?([A-F])\b",
         ):
             m = re.search(pat, raw_text, re.I)
             if m and m.group(1).upper() in valid_keys:
                 return m.group(1).upper(), "regex_fallback"
+
+    inferred = _infer_from_option_analysis(option_analysis, valid_keys, is_negated)
+    if inferred:
+        return inferred[0], "inferred_from_option_analysis"
 
     return valid_keys[0], "default_fallback"
 
@@ -375,18 +427,20 @@ class AI4IndustryRAGPipeline:
             parse_warn = "json_parse_failed"
             parsed = {}
 
+        opt_analysis = parsed.get("option_analysis", {})
+        if not isinstance(opt_analysis, dict):
+            opt_analysis = {}
+
         final_ans, norm_warn = normalize_final_answer(
             parsed.get("final_answer"),
             answer_format,
             options,
             raw_text=llm_resp.text,
+            option_analysis=opt_analysis,
+            is_negated=ret.analysis.is_negated,
         )
         if norm_warn:
             parse_warn = f"{parse_warn};{norm_warn}" if parse_warn else norm_warn
-
-        opt_analysis = parsed.get("option_analysis", {})
-        if not isinstance(opt_analysis, dict):
-            opt_analysis = {}
 
         try:
             conf = float(parsed.get("confidence", 0.5))
@@ -528,18 +582,20 @@ class AI4IndustryRAGPipeline:
             parse_warn = "json_parse_failed"
             parsed = {}
 
+        opt_analysis = parsed.get("option_analysis", {})
+        if not isinstance(opt_analysis, dict):
+            opt_analysis = {}
+
         final_ans, norm_warn = normalize_final_answer(
             parsed.get("final_answer"),
             answer_format,
             options,
             raw_text=verdict_resp.text,
+            option_analysis=opt_analysis,
+            is_negated=ret.analysis.is_negated,
         )
         if norm_warn:
             parse_warn = f"{parse_warn};{norm_warn}" if parse_warn else norm_warn
-
-        opt_analysis = parsed.get("option_analysis", {})
-        if not isinstance(opt_analysis, dict):
-            opt_analysis = {}
 
         try:
             conf = float(parsed.get("confidence", 0.7 if sb_res.ok else 0.45))
