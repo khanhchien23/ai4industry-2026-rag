@@ -46,7 +46,7 @@ llm:
   dtype: "bfloat16"
   load_in_4bit: "auto"      # Tự động chọn BF16/FP16 (>=14GB VRAM) hoặc 4-bit NF4 (<14GB VRAM)
   temperature: 0.0
-  max_new_tokens: 640
+  max_new_tokens: 384
   enable_thinking: false    # Tắt thinking cho tốc độ nhanh & JSON ổn định
   local_files_only: false
   timeout_seconds: 60
