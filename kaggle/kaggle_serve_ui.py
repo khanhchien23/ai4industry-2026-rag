@@ -63,6 +63,7 @@ pkgs = [
     "httpx>=0.27.0",
     "pymupdf>=1.24.0",  # đọc file PDF đầu vào (src/app/input_parser.py)
     "pillow>=10.0.0",   # chuẩn hoá ảnh đầu vào
+    "jinja2>=3.1.6",    # transformers 5.x: apply_chat_template cần jinja2 >= 3.1.6
 ]
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--upgrade", *pkgs], check=True)
 

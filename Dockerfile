@@ -18,9 +18,13 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl build-essential \
     && rm -rf /var/lib/apt/lists/*
+# USE_HUB_KERNELS=NO: KHÔNG tải kernel Triton từ HF Hub (dùng đường PyTorch thuần, cùng kết quả).
+# Đo trên GPU: lần chạy đầu 0.84s thay vì 34s (tải + biên dịch kernel, HF Hub còn trả lỗi 429),
+# và tránh lỗi Triton 3.2 < 3.3 mà kernel fla yêu cầu. gcc vẫn giữ để dự phòng nếu ai bật lại.
 ENV CC=gcc \
     CXX=g++ \
-    TRITON_CACHE_DIR=/cache/huggingface/triton
+    TRITON_CACHE_DIR=/cache/huggingface/triton \
+    USE_HUB_KERNELS=NO
 
 # Cài các thư viện RAG, FastAPI, Transformers >=5 (hỗ trợ Qwen3.5-4B) và bitsandbytes (cho GPU <14GB)
 RUN pip install --no-cache-dir \
@@ -41,7 +45,8 @@ RUN pip install --no-cache-dir \
     "uvicorn[standard]>=0.32.0" \
     "python-multipart>=0.0.12" \
     "pymupdf>=1.24.0" \
-    "pillow>=10.0.0"
+    "pillow>=10.0.0" \
+    "jinja2>=3.1.6"
 
 # Sao chép mã nguồn, cấu hình, dữ liệu đã chunk và bộ chỉ mục FAISS/BM25 đã build sẵn (~10 MB)
 COPY configs/ ./configs/
