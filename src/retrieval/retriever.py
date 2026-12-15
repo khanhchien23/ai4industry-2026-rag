@@ -272,8 +272,9 @@ class HybridRetriever:
         has_num_unit = bool(NUMBER_UNIT_RE.search(question))
         # Nếu câu hỏi tra cứu trực tiếp số liệu trong một Bảng cụ thể (vd: "Theo Bảng 2.6") -> đi Path A tra cứu bảng
         is_table_ref = bool(re.search(r"theo\s+bảng\s+\d", q_lower))
-        # Chỉ xếp vào CALCULATION khi vừa có dấu hiệu tính toán vừa có số liệu (hoặc hỏi công thức CRC/bit stuffing/parity cụ thể)
-        is_calc = (not is_table_ref) and (
+        # Không đẩy câu hỏi multi_select (kiểm tra 4 phép biến đổi độc lập ở A/B/C/D) vào Path B để tránh 2-3 lượt gọi LLM chậm
+        # Chỉ xếp vào CALCULATION khi dữ liệu tính toán nằm ngay trong THÂN câu hỏi
+        is_calc = (not is_table_ref) and (ans_fmt != "multi_select") and (
             (has_calc_verb and has_num_unit)
             or bool(re.search(r"(?:chia\s+đa\s+thức|phần\s+dư\s+crc|nhồi\s+bit.*[01]{5,}|parity.*[01]{5,}|e\s*=\s*m)", q_lower))
         )
