@@ -11,8 +11,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Cài curl cho Docker healthcheck
-RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+# curl: Docker healthcheck.
+# build-essential (gcc/g++): BẮT BUỘC. Qwen3.5 trong transformers>=5 tải kernel Triton `kernels-community/fla`
+# (Gated DeltaNet) từ HF Hub; Triton phải biên dịch mã C lúc chạy -> thiếu gcc sẽ lỗi
+# "RuntimeError: Failed to find C compiler. Please specify via CC environment variable." ngay khi nạp model.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl build-essential \
+    && rm -rf /var/lib/apt/lists/*
+ENV CC=gcc \
+    CXX=g++ \
+    TRITON_CACHE_DIR=/cache/huggingface/triton
 
 # Cài các thư viện RAG, FastAPI, Transformers >=5 (hỗ trợ Qwen3.5-4B) và bitsandbytes (cho GPU <14GB)
 RUN pip install --no-cache-dir \
@@ -43,7 +51,7 @@ COPY indices/ ./indices/
 COPY src/ ./src/
 COPY scripts/ask.py scripts/test_rag_e2e.py scripts/check_prompts.py ./scripts/
 
-RUN mkdir -p /cache/huggingface
+RUN mkdir -p /cache/huggingface/triton
 
 EXPOSE 9005
 
