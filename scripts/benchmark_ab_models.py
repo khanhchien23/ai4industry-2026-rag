@@ -87,6 +87,9 @@ def eval_single_model(
     runner.enable_sandbox = bool(runner.reasoning_cfg.get("enable_python_sandbox", True))
     runner.python_timeout = float(runner.reasoning_cfg.get("python_timeout_seconds", 2.0))
     runner.hard_watchdog = float(runner.reasoning_cfg.get("hard_watchdog_seconds", 75.0))
+    runner.answer_mode = str(runner.reasoning_cfg.get("answer_mode", "generate")).lower()
+    runner.logprob_reasoning_tokens = int(runner.reasoning_cfg.get("logprob_reasoning_tokens", 0))
+    print(f"answer_mode={runner.answer_mode} (logprob active: {runner.use_logprob})", flush=True)
 
     results: list[dict[str, Any]] = []
     n_correct = 0
@@ -118,6 +121,15 @@ def eval_single_model(
             n_calc_total += 1
             if ans.python_output and ans.python_output.startswith("THÀNH CÔNG"):
                 n_calc_sandbox_ok += 1
+        elif runner.use_logprob:
+            ans = runner._run_path_a_logprob(
+                question=tc["question"],
+                options=tc["options"],
+                answer_format=effective_format,
+                ret=ret,
+                retrieved_pages=retrieved_pages,
+                t_start=t_q,
+            )
         else:
             ans = runner._run_path_a_analytical(
                 question=tc["question"],
@@ -304,6 +316,33 @@ def build_comparison_markdown(reports: list[dict[str, Any]]) -> str:
     return "\n".join(lines) + "\n"
 
 
+PDF_TO_BOOK_PAGE_OFFSET = 15  # trang PDF 16 = trang sách 1 (hằng số trên toàn bộ children.jsonl)
+
+
+def load_cases(path: Path) -> list[dict[str, Any]]:
+    """
+    Đọc bộ câu hỏi: hỗ trợ benchmark_40q.jsonl (JSONL, trường expected/expected_pages)
+    và đề mẫu BTC eval/sample_mcq.json (mảng JSON, trường answer/pdf_page).
+    """
+    text = path.read_text(encoding="utf-8").strip()
+    if text.startswith("["):
+        raw = json.loads(text)
+    else:
+        raw = [json.loads(line) for line in text.splitlines() if line.strip()]
+    cases: list[dict[str, Any]] = []
+    for tc in raw:
+        if "expected" not in tc and "answer" in tc:
+            tc = {
+                **tc,
+                "id": f"S{int(tc['id']):02d}" if str(tc.get("id", "")).isdigit() else str(tc.get("id", "")),
+                "expected": tc["answer"],
+                "expected_pages": [int(tc["pdf_page"]) - PDF_TO_BOOK_PAGE_OFFSET] if tc.get("pdf_page") else [],
+                "category": tc.get("category", f"Sample_{str(tc.get('section', '?')).split('.')[0]}"),
+            }
+        cases.append(tc)
+    return cases
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Benchmark đối kháng A/B 2 model LLM trên 40 câu")
     parser.add_argument("--config", default="configs/rag_docker_qwen35.yaml")
@@ -311,6 +350,12 @@ def main() -> None:
     parser.add_argument("--models", nargs="+", default=DEFAULT_MODELS)
     parser.add_argument("--out-json", default="ab_comparison_40q.json")
     parser.add_argument("--out-md", default="ab_comparison_40q.md")
+    parser.add_argument(
+        "--answer-mode",
+        choices=["logprob", "generate"],
+        default=None,
+        help="Ghi đè reasoning.answer_mode trong config (để so sánh logprob vs generate)",
+    )
     args = parser.parse_args()
 
     cfg_path = Path(args.config)
@@ -318,15 +363,13 @@ def main() -> None:
         cfg_path = PROJECT_ROOT / cfg_path
     with cfg_path.open("r", encoding="utf-8") as f:
         base_cfg = yaml.safe_load(f)
+    if args.answer_mode:
+        base_cfg.setdefault("reasoning", {})["answer_mode"] = args.answer_mode
 
     bm_path = Path(args.benchmark)
     if not bm_path.is_absolute():
         bm_path = PROJECT_ROOT / bm_path
-    cases = [
-        json.loads(line)
-        for line in bm_path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
+    cases = load_cases(bm_path)
 
     print(f"=== BƯỚC 1: PRE-RETRIEVE 1 LẦN DUY NHẤT CHO {len(cases)} CÂU ===", flush=True)
     retriever = HybridRetriever(cfg_path)

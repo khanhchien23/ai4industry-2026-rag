@@ -176,6 +176,35 @@
       flex: 1;
       min-width: 150px;
     }
+    .think-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel-2);
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.9rem;
+    }
+    .think-toggle input { width: 16px; height: 16px; margin: 0; cursor: pointer; }
+    .think-toggle.on { border-color: #a78bfa; background: rgba(167, 139, 250, 0.15); color: #ddd6fe; }
+    .think-hint { width: 100%; font-size: 0.78rem; color: var(--muted); margin-top: -2px; }
+    .tag.think { border-color: #a78bfa; color: #ddd6fe; }
+    .tag.img { border-color: #f59e0b; color: #fde68a; }
+    details.think-box { margin-top: 6px; }
+    details.think-box summary { cursor: pointer; color: #c4b5fd; font-size: 0.85rem; }
+    details.think-box pre {
+      white-space: pre-wrap;
+      max-height: 320px;
+      overflow: auto;
+      font-size: 0.8rem;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
     .btn-primary:hover { filter: brightness(1.08); }
     .btn-primary:disabled { opacity: 0.55; cursor: wait; }
     .answer-hero {
@@ -285,6 +314,50 @@
       cursor: pointer;
     }
     .hist-item:hover { border-color: var(--accent); }
+    textarea#inputText { min-height: 220px; font-family: var(--sans); }
+    .dropzone {
+      margin-top: 12px;
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.drag { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .attach-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .attach-item {
+      position: relative;
+      width: 96px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #0f172a;
+      padding: 4px;
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-align: center;
+      word-break: break-all;
+    }
+    .attach-item img { width: 100%; height: 64px; object-fit: contain; display: block; margin-bottom: 3px; }
+    .attach-item .pdf-icon {
+      height: 64px; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: #fca5a5; font-size: 1rem; font-family: var(--mono);
+    }
+    .attach-item button {
+      position: absolute; top: -7px; right: -7px;
+      width: 20px; height: 20px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+      cursor: pointer; font-size: 0.75rem; line-height: 1;
+    }
+    .q-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 14px; background: #0c1426; }
+    .q-card h3 { margin: 0 0 8px; font-size: 0.92rem; color: #f8fafc; }
+    .summary-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .chip { font-family: var(--mono); font-size: 0.8rem; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; }
+    .chip.done { border-color: var(--ok); color: #6ee7b7; }
+    .chip.err { border-color: var(--err); color: #fca5a5; }
+    .warn-box { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.5); color: #fcd34d; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; margin-bottom: 12px; }
   </style>
 </head>
 <body>
@@ -306,7 +379,6 @@
       <h2>
         <span>Nhập câu hỏi thi đấu</span>
         <div style="display:flex; gap:6px;">
-          <button type="button" class="btn-ghost" onclick="autoSplitOptions()">Tự tách A/B/C/D</button>
           <button type="button" class="btn-ghost" onclick="clearForm()">Xóa trắng</button>
         </div>
       </h2>
@@ -316,17 +388,21 @@
         <button type="button" class="btn-ghost" onclick="loadPreset('asi')">Mẫu 2: Tính chu kỳ AS-i</button>
         <button type="button" class="btn-ghost" onclick="loadPreset('neg')">Mẫu 3: Bẫy phủ định PROFIBUS</button>
         <button type="button" class="btn-ghost" onclick="loadPreset('tf')">Mẫu 4: Đúng/Sai INTERBUS</button>
+        <button type="button" class="btn-ghost" onclick="loadPreset('multi')">Mẫu 5: Nhiều câu một lúc</button>
       </div>
 
-      <label for="question">Nội dung câu hỏi (có thể dán nguyên đề kèm A/B/C/D rồi bấm "Tự tách A/B/C/D")</label>
-      <textarea id="question" placeholder="Ví dụ: Chuẩn 10BASE-T sử dụng loại cáp nào và chiều dài tối đa của mỗi đoạn cáp là bao nhiêu?"></textarea>
+      <label for="inputText">Dán nguyên câu hỏi kèm các phương án A/B/C/D (1 câu hoặc nhiều câu "Câu 1. … Câu 2. …")</label>
+      <textarea id="inputText" placeholder="Câu 1. (Chọn 1 đáp án) Chuẩn 10BASE-T sử dụng loại cáp nào và chiều dài tối đa của mỗi đoạn cáp là bao nhiêu?
+A. Cáp đồng trục mỏng, 185 m
+B. Cáp xoắn cặp, 100 m
+C. Cáp quang, 2000 m
+D. Cáp đồng trục dày, 500 m"></textarea>
 
-      <div class="options-grid">
-        <div class="opt-row"><div class="opt-tag">A</div><input type="text" id="optA" placeholder="Phương án A (bỏ trống nếu là câu Đúng/Sai)" /></div>
-        <div class="opt-row"><div class="opt-tag">B</div><input type="text" id="optB" placeholder="Phương án B" /></div>
-        <div class="opt-row"><div class="opt-tag">C</div><input type="text" id="optC" placeholder="Phương án C" /></div>
-        <div class="opt-row"><div class="opt-tag">D</div><input type="text" id="optD" placeholder="Phương án D" /></div>
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        Đính kèm <strong>ảnh</strong> hoặc <strong>PDF</strong>: bấm để chọn, kéo-thả vào đây, hoặc <strong>Ctrl+V</strong> dán ảnh chụp màn hình
+        <input type="file" id="fileInput" accept="image/*,application/pdf,.pdf" multiple style="display:none" />
       </div>
+      <div class="attach-list" id="attachList"></div>
 
       <div class="controls">
         <select id="answerFormat">
@@ -335,9 +411,16 @@
           <option value="multi_select">Chọn nhiều đáp án (Multi-Select)</option>
           <option value="true_false">Đúng / Sai (True/False)</option>
         </select>
+        <select id="thinkingMode" class="think-toggle" onchange="updateThinkToggle()" title="Chế độ suy luận">
+          <option value="fast">⚡ Nhanh</option>
+          <option value="auto">🤖 Tự động (chỉ suy nghĩ khi không chắc)</option>
+          <option value="think">🧠 Phân tích từng phương án</option>
+          <option value="deep">🧠🧠 Suy nghĩ sâu (rất chậm)</option>
+        </select>
         <button type="button" class="btn-primary" id="submitBtn" onclick="submitQuestion()">
           Trả lời ngay (Ctrl + Enter)
         </button>
+        <div class="think-hint" id="thinkHint"></div>
       </div>
     </section>
 
@@ -358,38 +441,15 @@
 
   <script>
     const PRESETS = {
-      slide5: {
-        question: "Chuẩn 10BASE-T sử dụng loại cáp nào và chiều dài tối đa của mỗi đoạn cáp là bao nhiêu?",
-        A: "Cáp đồng trục mỏng, 185 m",
-        B: "Cáp xoắn cặp, 100 m",
-        C: "Cáp quang, 2000 m",
-        D: "Cáp đồng trục dày, 500 m",
-        format: "single_choice"
-      },
-      asi: {
-        question: "Trong mạng AS-i có 31 trạm tớ (mỗi chu kỳ có thêm 2 bức điện thông báo tham số, mỗi trao đổi dài 25 bit với thời gian bit 6 µs). Nếu trong một chu kỳ xảy ra 10 bức điện lỗi phải gửi lại, thời gian chu kỳ bus AS-i bằng bao nhiêu?",
-        A: "4,95 ms",
-        B: "5,10 ms",
-        C: "6,45 ms",
-        D: "7,50 ms",
-        format: "single_choice"
-      },
-      neg: {
-        question: "Phát biểu nào sau đây là KHÔNG đúng về hệ thống bus trường PROFIBUS-DP?",
-        A: "Sử dụng kỹ thuật truyền dẫn RS-485 hoặc cáp quang",
-        B: "Hỗ trợ tốc độ truyền tối đa lên tới 12 Mbit/s",
-        C: "Sử dụng cơ chế truy nhập đường truyền CSMA/CD giống mạng Ethernet truyền thống",
-        D: "Kết hợp nguyên lý Master/Slave và chuyển thẻ bài (Token Passing) giữa các trạm chủ",
-        format: "single_choice"
-      },
-      tf: {
-        question: "Nhận định sau Đúng hay Sai: Mạng INTERBUS có cấu trúc mạch vòng (ring) khép kín hoạt động theo nguyên lý thanh ghi dịch chuyển (shift register) nối tiếp qua tất cả các trạm tham gia.",
-        A: "", B: "", C: "", D: "",
-        format: "true_false"
-      }
+      slide5: "Chuẩn 10BASE-T sử dụng loại cáp nào và chiều dài tối đa của mỗi đoạn cáp là bao nhiêu?\nA. Cáp đồng trục mỏng, 185 m\nB. Cáp xoắn cặp, 100 m\nC. Cáp quang, 2000 m\nD. Cáp đồng trục dày, 500 m",
+      asi: "Trong mạng AS-i có 31 trạm tớ (mỗi chu kỳ có thêm 2 bức điện thông báo tham số, mỗi trao đổi dài 25 bit với thời gian bit 6 µs). Nếu trong một chu kỳ xảy ra 10 bức điện lỗi phải gửi lại, thời gian chu kỳ bus AS-i bằng bao nhiêu?\nA. 4,95 ms\nB. 5,10 ms\nC. 6,45 ms\nD. 7,50 ms",
+      neg: "Phát biểu nào sau đây là KHÔNG đúng về hệ thống bus trường PROFIBUS-DP?\nA. Sử dụng kỹ thuật truyền dẫn RS-485 hoặc cáp quang\nB. Hỗ trợ tốc độ truyền tối đa lên tới 12 Mbit/s\nC. Sử dụng cơ chế truy nhập đường truyền CSMA/CD giống mạng Ethernet truyền thống\nD. Kết hợp nguyên lý Master/Slave và chuyển thẻ bài (Token Passing) giữa các trạm chủ",
+      tf: "(Đúng/sai) Mạng INTERBUS có cấu trúc mạch vòng (ring) khép kín hoạt động theo nguyên lý thanh ghi dịch chuyển (shift register) nối tiếp qua tất cả các trạm tham gia.\nA. Đúng   B. Sai",
+      multi: "Câu 1. (Chọn 1 đáp án) Số trạm tối đa trong một đoạn RS-485 mà không cần bộ lặp là bao nhiêu?\nA. 16  B. 32  C. 64  D. 126\nCâu 2. (Chọn nhiều đáp án) Những hệ thống nào sau đây thuộc nhóm bus trường hoặc bus cảm biến/chấp hành?\nA. PROFIBUS, INTERBUS, CAN\nB. Foundation Fieldbus, DeviceNet, AS-i\nC. Modbus, ControlNet, WorldFIP\nD. ATM, FDDI, IPX/SPX\nCâu 3. (Đúng/sai) Trong CAN, bộ phát nhồi thêm một bit nghịch đảo sau 5 bit liên tục giống nhau.\nA. Đúng   B. Sai"
     };
 
     const historyItems = [];
+    let attachedFiles = [];
 
     function esc(s) {
       return String(s ?? "")
@@ -400,36 +460,91 @@
     }
 
     function loadPreset(key) {
-      const p = PRESETS[key];
-      document.getElementById("question").value = p.question;
-      document.getElementById("optA").value = p.A;
-      document.getElementById("optB").value = p.B;
-      document.getElementById("optC").value = p.C;
-      document.getElementById("optD").value = p.D;
-      document.getElementById("answerFormat").value = p.format;
-    }
-
-    function clearForm() {
-      ["question", "optA", "optB", "optC", "optD"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("inputText").value = PRESETS[key];
       document.getElementById("answerFormat").value = "auto";
     }
 
-    function autoSplitOptions() {
-      const raw = document.getElementById("question").value;
-      const rx = /(?:^|\n)\s*([A-D])[\.\)\:]\s+([^\n]+)/g;
-      const found = {};
-      let firstIdx = raw.length;
-      let m;
-      while ((m = rx.exec(raw)) !== null) {
-        if (m.index < firstIdx) firstIdx = m.index;
-        found[m[1]] = m[2].trim();
+    function clearForm() {
+      document.getElementById("inputText").value = "";
+      document.getElementById("answerFormat").value = "auto";
+      attachedFiles = [];
+      renderAttachments();
+    }
+
+    // ---------------- File đính kèm: ảnh / PDF ----------------
+    const MAX_FILES = 10;
+    const MAX_FILE_MB = 20;
+
+    function isAccepted(file) {
+      return file.type.startsWith("image/") || file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    }
+
+    function addFiles(fileList) {
+      for (const f of fileList) {
+        if (!isAccepted(f)) { alert(`Bỏ qua "${f.name}": chỉ nhận ảnh hoặc PDF.`); continue; }
+        if (f.size > MAX_FILE_MB * 1024 * 1024) { alert(`Bỏ qua "${f.name}": vượt quá ${MAX_FILE_MB} MB.`); continue; }
+        if (attachedFiles.length >= MAX_FILES) { alert(`Tối đa ${MAX_FILES} file.`); break; }
+        attachedFiles.push(f);
       }
-      if (Object.keys(found).length >= 2) {
-        document.getElementById("question").value = raw.slice(0, firstIdx).trim();
-        ["A", "B", "C", "D"].forEach(k => {
-          if (found[k]) document.getElementById("opt" + k).value = found[k];
-        });
-      }
+      renderAttachments();
+    }
+
+    function removeAttachment(idx) {
+      attachedFiles.splice(idx, 1);
+      renderAttachments();
+    }
+
+    function renderAttachments() {
+      const list = document.getElementById("attachList");
+      list.innerHTML = "";
+      attachedFiles.forEach((f, idx) => {
+        const item = document.createElement("div");
+        item.className = "attach-item";
+        if (f.type.startsWith("image/")) {
+          const img = document.createElement("img");
+          img.src = URL.createObjectURL(f);
+          img.onload = () => URL.revokeObjectURL(img.src);
+          item.appendChild(img);
+        } else {
+          const icon = document.createElement("div");
+          icon.className = "pdf-icon";
+          icon.textContent = "PDF";
+          item.appendChild(icon);
+        }
+        const name = document.createElement("div");
+        name.textContent = `${f.name} (${(f.size / 1024).toFixed(0)} KB)`;
+        item.appendChild(name);
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.textContent = "×";
+        rm.title = "Bỏ file này";
+        rm.onclick = (e) => { e.stopPropagation(); removeAttachment(idx); };
+        item.appendChild(rm);
+        list.appendChild(item);
+      });
+    }
+
+    function setupAttachments() {
+      const dz = document.getElementById("dropzone");
+      const fi = document.getElementById("fileInput");
+      fi.addEventListener("change", () => { addFiles(fi.files); fi.value = ""; });
+      ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
+      ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("drag"); }));
+      dz.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
+      // Ctrl+V dán ảnh chụp màn hình ở bất kỳ đâu trên trang
+      document.addEventListener("paste", (e) => {
+        const files = [];
+        for (const it of (e.clipboardData || {}).items || []) {
+          if (it.kind === "file") {
+            const f = it.getAsFile();
+            if (f && isAccepted(f)) {
+              const ext = (f.type.split("/")[1] || "png").replace("jpeg", "jpg");
+              files.push(new File([f], f.name && f.name !== "image.png" ? f.name : `anh_dan_${Date.now()}.${ext}`, { type: f.type }));
+            }
+          }
+        }
+        if (files.length) { e.preventDefault(); addFiles(files); }
+      });
     }
 
     async function pollHealth() {
@@ -460,6 +575,58 @@
     }
 
     function renderResult(data) {
+      document.getElementById("resultBody").innerHTML = resultHtml(data);
+    }
+
+    function parsedInputHtml(data) {
+      const p = data.parsed_input;
+      if (!p) return "";
+      const opts = Object.entries(p.options || {}).map(([k, v]) => `<div><strong>${esc(k)}.</strong> ${esc(v)}</div>`).join("");
+      const warns = [...(p.warnings || [])];
+      return `
+        <div class="section-title">Câu hỏi hệ thống đã tách${p.number ? ` (Câu ${esc(p.number)})` : ""}</div>
+        <div class="evidence-box" style="border-left-color: var(--muted);">
+          <div>${esc(p.question)}</div>
+          <div style="margin-top:6px;">${opts || '<span class="muted">(Không tìm thấy phương án A/B/C/D)</span>'}</div>
+          <div class="muted" style="margin-top:6px; font-size:0.8rem;">
+            Định dạng: ${esc(p.answer_format_used)} • Ảnh đính kèm: ${esc(p.images)}${warns.length ? ` • Cảnh báo: ${esc(warns.join(", "))}` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    const THINK_HINTS = {
+      fast: "⚡ Nhanh: chấm xác suất ngay, ~1–5 giây/câu.",
+      auto: "🤖 Tự động: chấm nhanh trước; chỉ khi độ tin cậy thấp mới phân tích lại từng phương án. Câu dễ vẫn nhanh, câu khó chậm hơn.",
+      think: "🧠 Phân tích: model xét ngắn gọn từng phương án theo sách rồi mới chọn, ~5–15 giây/câu.",
+      deep: "🧠🧠 Suy nghĩ sâu: dùng chế độ <think> của model, ~30–90 giây/câu. Chỉ dùng khi thật cần.",
+    };
+
+    function updateThinkToggle() {
+      const sel = document.getElementById("thinkingMode");
+      sel.classList.toggle("on", sel.value !== "fast");
+      document.getElementById("thinkHint").textContent = THINK_HINTS[sel.value] || "";
+      try { localStorage.setItem("ai4i_think_mode", sel.value); } catch (_) {}
+    }
+
+    function initThinkToggle() {
+      let v = "fast";
+      try { v = localStorage.getItem("ai4i_think_mode") || "fast"; } catch (_) {}
+      const sel = document.getElementById("thinkingMode");
+      sel.value = THINK_HINTS[v] ? v : "fast";
+      updateThinkToggle();
+    }
+
+    function warnText(w) {
+      return String(w || "").split(";").filter(Boolean).map(x => {
+        if (x.startsWith("images_not_used")) return `${x} — model hiện tại không đọc được ảnh, chỉ trả lời theo chữ`;
+        if (x.startsWith("vision_failed")) return `${x} — xử lý ảnh bị lỗi, đã trả lời lại chỉ bằng chữ`;
+        if (x.startsWith("logprob_failed")) return `${x} — chấm xác suất lỗi, đã chuyển sang sinh văn bản`;
+        return x;
+      }).join(" • ");
+    }
+
+    function resultHtml(data) {
       const chosenSet = new Set(
         Array.isArray(data.final_answer) ? data.final_answer.map(x => String(x).toUpperCase()) : [String(data.final_answer).toUpperCase()]
       );
@@ -490,7 +657,19 @@
         </div>
       `).join("");
 
-      document.getElementById("resultBody").innerHTML = `
+      const warnHtml = data.parse_warning
+        ? `<div class="warn-box">Cảnh báo: ${esc(warnText(data.parse_warning))}</div>`
+        : "";
+      const tk = data.timings_ms || {};
+      const thinkStat = tk.thinking_ms
+        ? ` — ${(tk.thinking_ms / 1000).toFixed(1)}s, ${Math.round(tk.thinking_tokens || 0)} token, ${tk.thinking_tok_per_s || 0} token/s`
+        : "";
+      const thinkHtml = data.thinking_text
+        ? `<details class="think-box"><summary>🧠 Xem phần phân tích/suy nghĩ của model${thinkStat}</summary><pre>${esc(data.thinking_text)}</pre></details>`
+        : "";
+
+      return `
+        ${warnHtml}
         <div class="answer-hero">
           <div>
             <div class="muted" style="font-size:0.78rem; text-transform:uppercase;">Đáp án chốt</div>
@@ -500,6 +679,8 @@
               <span class="tag">${esc(data.answer_format)}</span>
               ${data.is_negated ? '<span class="tag neg">PHỦ ĐỊNH</span>' : ""}
               <span class="tag">Conf: ${Math.round((data.confidence || 0) * 100)}%</span>
+              ${data.think_mode && data.think_mode !== "fast" ? `<span class="tag think">${esc({auto: "🤖 AUTO", think: "🧠 PHÂN TÍCH", deep: "🧠🧠 SÂU"}[data.think_mode] || data.think_mode)}${data.think_escalated ? " → đã phân tích lại" : (data.think_mode === "auto" ? " (đủ chắc, không cần nghĩ)" : "")}</span>` : ""}
+              ${data.images_received ? `<span class="tag img">Ảnh: ${esc(data.images_used || 0)}/${esc(data.images_received)} đã dùng</span>` : ""}
             </div>
           </div>
           <div style="text-align:right; font-family:var(--mono); font-size:0.8rem;">
@@ -507,8 +688,13 @@
             <div class="muted">Ret: ${Math.round(t.total_retrieval_ms || 0)}ms</div>
             <div class="muted">LLM: ${Math.round(t.llm_ms || 0)}ms</div>
             ${t.python_sandbox_ms ? `<div class="muted">Py: ${Math.round(t.python_sandbox_ms)}ms</div>` : ""}
+            ${t.thinking_ms ? `<div class="muted">Nghĩ: ${(t.thinking_ms / 1000).toFixed(1)}s</div>` : ""}
           </div>
         </div>
+
+        ${thinkHtml}
+
+        ${parsedInputHtml(data)}
 
         <div class="section-title">Bằng chứng sách giáo khoa (Trang: ${esc((data.retrieved_pages || []).slice(0, 8).join(", "))})</div>
         <div class="evidence-box">${esc(data.evidence || "(Không có trích dẫn)")}</div>
@@ -536,7 +722,7 @@
         const sec = (((it.data.timings_ms || {}).total_e2e_ms || 0) / 1000).toFixed(1);
         return `
           <div class="hist-item" onclick="renderResult(historyItems[${idx}].data)">
-            <span><strong>[${esc(ans)}]</strong> ${esc(it.req.question.slice(0, 110))}${it.req.question.length > 110 ? "..." : ""}</span>
+            <span>${it.data.thinking ? "🧠 " : ""}<strong>[${esc(ans)}]</strong> ${esc(it.req.question.slice(0, 110))}${it.req.question.length > 110 ? "..." : ""}</span>
             <span class="muted" style="white-space:nowrap; font-family:var(--mono);">${sec}s • ${esc(it.ts)}</span>
           </div>
         `;
@@ -554,58 +740,80 @@
     }
 
     async function submitQuestion() {
-      const q = document.getElementById("question").value.trim();
-      if (!q) return alert("Vui lòng nhập câu hỏi!");
+      const text = document.getElementById("inputText").value.trim();
+      if (!text && !attachedFiles.length) return alert("Vui lòng nhập câu hỏi (kèm phương án) hoặc đính kèm PDF đề thi!");
 
-      const opts = {};
-      for (const k of ["A", "B", "C", "D"]) {
-        const v = document.getElementById("opt" + k).value.trim();
-        if (v) opts[k] = v;
-      }
-      const payload = {
-        question: q,
-        options: Object.keys(opts).length ? opts : null,
-        answer_format: document.getElementById("answerFormat").value
-      };
+      const form = new FormData();
+      form.append("text", text);
+      form.append("answer_format", document.getElementById("answerFormat").value);
+      const thinkMode = document.getElementById("thinkingMode").value;
+      const thinkingOn = thinkMode === "think" || thinkMode === "deep";
+      form.append("thinking", thinkMode);
+      attachedFiles.forEach(f => form.append("files", f, f.name));
 
       const btn = document.getElementById("submitBtn");
+      const body = document.getElementById("resultBody");
       btn.disabled = true;
-      btn.textContent = "Đang truy xuất & suy luận...";
-      document.getElementById("resultBody").innerHTML = '<div class="empty-state">Đang gửi yêu cầu tới GPU...</div>';
+      btn.textContent = thinkMode === "deep" ? "Đang suy nghĩ sâu (30–90 giây/câu)..." : (thinkingOn ? "Đang phân tích từng phương án..." : "Đang tách đề & suy luận...");
+      body.innerHTML = '<div class="empty-state">Đang gửi đề và file đính kèm lên server...</div>';
 
       try {
-        // Dùng /api/jobs (async polling) để không bao giờ bị lỗi 504 Gateway Timeout qua proxy (Pinggy / Nginx / Cloudflare)
-        const createRes = await fetch("./api/jobs", {
+        // /api/submit tách đề thành từng câu và tạo 1 job bất đồng bộ / câu (chống 504 qua proxy)
+        const res = await fetch("./api/submit", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-Pinggy-No-Screen": "true" },
-          body: JSON.stringify(payload)
+          headers: { "X-Pinggy-No-Screen": "true" },
+          body: form
         });
-        const jobInit = await parseJsonSafe(createRes);
-        if (!createRes.ok) throw new Error(jobInit.detail || `HTTP ${createRes.status}`);
+        const init = await parseJsonSafe(res);
+        if (!res.ok) throw new Error(init.detail || `HTTP ${res.status}`);
 
-        const jobId = jobInit.job_id;
-        let data = null;
-        while (true) {
+        const jobs = init.jobs || [];
+        const multi = jobs.length > 1;
+        const globalWarn = (init.warnings || []).length
+          ? `<div class="warn-box">${init.warnings.map(esc).join("<br>")}</div>` : "";
+        const label = (j, i) => j.number ? `Câu ${j.number}` : (multi ? `Câu #${i + 1}` : "Câu hỏi");
+
+        body.innerHTML = `
+          ${globalWarn}
+          ${multi ? `<div class="summary-chips" id="chips">${jobs.map((j, i) =>
+            `<span class="chip" id="chip_${j.job_id}">${esc(label(j, i))}: …</span>`).join("")}</div>` : ""}
+          ${jobs.map((j, i) => `
+            <div class="${multi ? "q-card" : ""}" id="card_${j.job_id}">
+              ${multi ? `<h3>${esc(label(j, i))} — ${esc(j.question.slice(0, 120))}${j.question.length > 120 ? "..." : ""}</h3>` : ""}
+              <div class="empty-state" style="padding:18px;">Đang xếp hàng GPU...</div>
+            </div>`).join("")}
+        `;
+
+        const pending = new Set(jobs.map(j => j.job_id));
+        while (pending.size) {
           await new Promise(r => setTimeout(r, 1200));
-          const pollRes = await fetch(`./api/jobs/${jobId}`, {
-            headers: { "X-Pinggy-No-Screen": "true" }
-          });
-          const job = await parseJsonSafe(pollRes);
-          if (!pollRes.ok) throw new Error(job.detail || `HTTP ${pollRes.status}`);
-          if (job.status === "done") {
-            data = job.result;
-            break;
+          for (const j of jobs) {
+            if (!pending.has(j.job_id)) continue;
+            const pollRes = await fetch(`./api/jobs/${j.job_id}`, { headers: { "X-Pinggy-No-Screen": "true" } });
+            const job = await parseJsonSafe(pollRes);
+            const card = document.getElementById(`card_${j.job_id}`);
+            const chip = document.getElementById(`chip_${j.job_id}`);
+            const head = multi ? card.querySelector("h3").outerHTML : "";
+            const i = jobs.indexOf(j);
+            if (!pollRes.ok || job.status === "error") {
+              pending.delete(j.job_id);
+              card.innerHTML = `${head}<div class="empty-state" style="color:#fca5a5; padding:18px;">Lỗi: ${esc(job.error || job.detail || pollRes.status)}</div>`;
+              if (chip) { chip.className = "chip err"; chip.textContent = `${label(j, i)}: lỗi`; }
+            } else if (job.status === "done") {
+              pending.delete(j.job_id);
+              const data = job.result;
+              const ans = Array.isArray(data.final_answer) ? data.final_answer.join(",") : data.final_answer;
+              card.innerHTML = head + resultHtml(data);
+              if (chip) { chip.className = "chip done"; chip.textContent = `${label(j, i)}: ${ans}`; }
+              addHistory({ question: j.question }, data);
+            } else {
+              const st = job.status === "queued" ? "Đang xếp hàng GPU" : "Đang truy xuất & suy luận LLM";
+              card.innerHTML = `${head}<div class="empty-state" style="padding:18px;">${st}... (${job.elapsed_s}s)</div>`;
+            }
           }
-          if (job.status === "error") {
-            throw new Error(job.error || "Lỗi xử lý trên server");
-          }
-          const stLabel = job.status === "queued" ? "Đang xếp hàng GPU" : "Đang truy xuất & suy luận LLM";
-          document.getElementById("resultBody").innerHTML = `<div class="empty-state">${stLabel}... (${job.elapsed_s}s)</div>`;
         }
-        renderResult(data);
-        addHistory(payload, data);
       } catch (err) {
-        document.getElementById("resultBody").innerHTML = `<div class="empty-state" style="color:#fca5a5;">Lỗi: ${esc(err.message)}</div>`;
+        body.innerHTML = `<div class="empty-state" style="color:#fca5a5;">Lỗi: ${esc(err.message)}</div>`;
       } finally {
         btn.disabled = false;
         btn.textContent = "Trả lời ngay (Ctrl + Enter)";
@@ -618,6 +826,8 @@
       }
     });
 
+    setupAttachments();
+    initThinkToggle();
     pollHealth();
   </script>
 </body>
