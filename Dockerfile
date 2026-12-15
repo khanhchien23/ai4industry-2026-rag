@@ -41,7 +41,7 @@ COPY data/chunked/ ./data/chunked/
 COPY data/preprocessed/ ./data/preprocessed/
 COPY indices/ ./indices/
 COPY src/ ./src/
-COPY scripts/ask.py scripts/test_rag_e2e.py ./scripts/
+COPY scripts/ask.py scripts/test_rag_e2e.py scripts/check_prompts.py ./scripts/
 
 RUN mkdir -p /cache/huggingface
 

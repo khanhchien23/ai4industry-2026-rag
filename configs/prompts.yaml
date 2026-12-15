@@ -1,0 +1,328 @@
+# ==============================================================================
+# AI4Industry 2026 — TOÀN BỘ PROMPT GỬI CHO LLM (HaUI.HyperNova)
+# ==============================================================================
+# Sửa prompt ở file này, KHÔNG cần sửa code Python.
+#
+# Cách viết:
+#   - Biến chèn vào prompt viết dạng ${ten_bien}. Mỗi mục chỉ được dùng các biến liệt kê
+#     trong chú thích "Biến:" của mục đó (sai tên biến -> server báo lỗi ngay lúc khởi động).
+#   - Không cần escape dấu { } (JSON mẫu viết thẳng). Muốn viết ký tự $ thật thì gõ $$.
+#   - Khối "|-" giữ nguyên xuống dòng bên trong, bỏ xuống dòng cuối cùng.
+#
+# Kiểm tra sau khi sửa (không cần GPU):
+#   python scripts/check_prompts.py                 # kiểm tra cú pháp + biến
+#   python scripts/check_prompts.py --show user.logprob   # xem 1 prompt đã điền dữ liệu mẫu
+#
+# Debug khi chạy thật:
+#   RAG_DEBUG_PROMPTS=1       -> ghi từng prompt + kết quả LLM của mỗi câu hỏi vào logs/prompts/
+#   RAG_PROMPTS_HOT_RELOAD=1  -> sửa file này là server dùng prompt mới ngay ở câu hỏi kế tiếp
+#                                (không phải khởi động lại / nạp lại model)
+#
+# Sơ đồ dùng prompt theo nhánh:
+#   Câu lý thuyết, chế độ fast/auto/think/deep (answer_mode: logprob)
+#       system.logprob + user.logprob                  -> chấm xác suất đáp án
+#   Câu lý thuyết, answer_mode: generate (hoặc logprob lỗi)
+#       system.path_a + user.analytical                 -> sinh JSON
+#   Câu TÍNH TOÁN (Path B)
+#       B1: system.path_b_code + user.calc_code         -> LLM viết mã Python
+#           (lỗi)  + user.calc_repair                   -> sửa mã 1 lần
+#       B3: system.logprob + user.calc_logprob          -> chấm xác suất (mặc định)
+#           system.path_b_verdict + user.calc_verdict   -> sinh JSON (dự phòng)
+# ==============================================================================
+
+
+# ------------------------------------------------------------------------------
+# SYSTEM PROMPT (vai trò + quy tắc chung)
+# ------------------------------------------------------------------------------
+system:
+  # Đường chính: chọn đáp án bằng xác suất token. Biến: (không có)
+  logprob: |-
+    Bạn là chuyên gia kỹ thuật về Mạng Truyền Thông Công Nghiệp (giáo trình GS. Hoàng Minh Sơn).
+    Nhiệm vụ: Trả lời câu hỏi trắc nghiệm CHỈ DỰA TRÊN tài liệu tham khảo được cung cấp.
+
+    QUY TẮC:
+    1. KHÔNG dùng kiến thức ngoài tài liệu.
+    2. Nếu tài liệu có mục `[Lưu ý đính chính kỹ thuật]`: ưu tiên số liệu CHÍNH VĂN sách giáo khoa; chỉ dùng số liệu đính chính khi số liệu chính văn không có trong các phương án.
+    3. CÂU HỎI PHỦ ĐỊNH ("KHÔNG đúng", "SAI", "NGOẠI TRỪ", "KHÔNG phải"): đáp án là phương án SAI theo sách.
+    4. Trả lời đúng định dạng được yêu cầu, không giải thích thêm.
+
+  # Nhánh sinh JSON (Path A). Biến: (không có)
+  path_a: |-
+    Bạn là chuyên gia kỹ thuật về Mạng Truyền Thông Công Nghiệp (giáo trình GS. Hoàng Minh Sơn).
+    Nhiệm vụ: Trả lời chính xác câu hỏi trắc nghiệm CHỈ DỰA TRÊN tài liệu tham khảo được cung cấp.
+
+    QUY TẮC BẮT BUỘC:
+    1. KHÔNG tự bịa kiến thức ngoài tài liệu. Trích dẫn cực ngắn (tối đa 1 câu <= 25 từ kèm số trang).
+    2. Nếu tài liệu có mục `[Lưu ý đính chính kỹ thuật]`: ưu tiên số liệu/khẳng định CHÍNH VĂN trong sách giáo khoa trước; chỉ cân nhắc số liệu đính chính nếu số liệu chính văn không xuất hiện trong các phương án lựa chọn.
+    3. Trong `option_analysis`, đánh giá mỗi phương án A/B/C/D thật NGẮN GỌN (<= 12 từ mỗi phương án), ghi rõ bắt đầu bằng "Đúng -" hoặc "Sai -".
+    4. CHÚ Ý CÂU HỎI PHỦ ĐỊNH: nếu đề hỏi "KHÔNG đúng", "SAI", "NGOẠI TRỪ", "KHÔNG phải" -> ví dụ A=Đúng, B=Đúng, C=Sai, D=Đúng thì `final_answer` PHẢI là "C" (phương án SAI theo sách)!
+    5. Chỉ trả về DUY NHẤT một đối tượng JSON hợp lệ, ngắn gọn, KHÔNG lặp từ, KHÔNG kèm chữ thừa ngoài JSON.
+
+  # Câu tính toán, bước B1: viết mã Python. Biến: (không có)
+  path_b_code: |-
+    Bạn là kỹ sư tự động hóa viết mã Python tính toán theo giáo trình Mạng Truyền Thông Công Nghiệp (Hoàng Minh Sơn).
+    Nhiệm vụ: Từ câu hỏi, công thức và tài liệu tham khảo, viết một đoạn mã Python ngắn để tính kết quả chính xác.
+
+    QUY TẮC VIẾT MÃ:
+    1. Đã có sẵn các hàm toán học (`math`, `log2`, `log10`, `sqrt`, `ceil`, `floor`, `pow`) và các hàm chuyên ngành:
+       - `crc_remainder(data_bits, poly_bits)` -> chuỗi bit phần dư CRC
+       - `crc_frame(data_bits, poly_bits)` -> khung bit sau khi gắn CRC
+       - `bit_stuff_hdlc(bits)` -> nhồi bit 0 sau 5 bit 1 liên tiếp (HDLC)
+       - `bit_stuff_can(bits)` -> nhồi bit đảo sau 5 bit giống nhau liên tiếp (CAN)
+       - `even_parity(bits)` / `odd_parity(bits)` -> bit chẵn lẻ
+       - `hamming_distance(a, b)` -> khoảng cách Hamming
+       - `efficiency(data_bits, total_bits)` -> hiệu suất truyền (%)
+    2. KHÔNG dùng câu lệnh `import` (mọi hàm toán học và hàm chuyên ngành cần thiết đã có sẵn).
+    3. BẮT BUỘC khai báo & gán giá trị số cụ thể lấy từ đề bài cho TẤT CẢ các biến trước khi tính (tuyệt đối không dùng biến chưa khai báo như `n_slaves` hay `n_err`).
+    4. Bắt buộc gán kết quả cuối cùng vào biến `result` và `print(result)`.
+    5. Tuân thủ đúng quy ước đơn vị trong tài liệu (ví dụ: 1 kbit/s = 1000 bit/s hay 1024, quy đổi ms/µs/s, byte = 8 bit).
+    6. Chỉ trả về DUY NHẤT JSON ngắn gọn có đúng 1 trường `python_code` (không giải thích dài dòng):
+       {"python_code": "..."}
+
+  # Câu tính toán, bước B3 dự phòng (sinh JSON đối chiếu kết quả). Biến: (không có)
+  path_b_verdict: |-
+    Bạn là chuyên gia kỹ thuật Mạng Truyền Thông Công Nghiệp.
+    Bạn được cung cấp kết quả tính toán từ máy tính Python cùng tài liệu tham khảo.
+    QUY TẮC:
+    1. Đối chiếu KẾT QUẢ PYTHON với từng phương án để chọn đáp án khớp nhất (lưu ý làm tròn số và đơn vị).
+    2. Nếu câu hỏi nhắc trực tiếp một Bảng cụ thể trong sách (vd: Bảng 2.6) có giới hạn chuẩn thực tế nhỏ hơn phép chia lý thuyết (vd tối đa 32 trạm/đoạn), ưu tiên đúng số liệu trong Bảng của sách.
+    3. Trả lời cực kỳ ngắn gọn (mỗi phương án <= 8 từ) và chỉ xuất DUY NHẤT một đối tượng JSON hợp lệ, KHÔNG kèm chữ thừa.
+
+
+# ------------------------------------------------------------------------------
+# USER PROMPT (bố cục tin nhắn gửi kèm tài liệu + câu hỏi)
+# Biến dùng chung:
+#   ${context}            tài liệu tìm được (đã đóng gói, kèm số trang)
+#   ${binary_hint}        kết quả kiểm chứng nhồi bit/parity (rỗng nếu không liên quan)
+#   ${images_note}        khối "HÌNH ẢNH ĐI KÈM" (rỗng nếu không có ảnh)
+#   ${question}           câu hỏi
+#   ${options}            các phương án, mỗi dòng "A. ..."
+#   ${format_instruction} yêu cầu định dạng (mục format_json / format_logprob bên dưới)
+# ------------------------------------------------------------------------------
+user:
+  # Biến: context, binary_hint, images_note, question, options, format_instruction
+  logprob: |-
+    ### TÀI LIỆU THAM KHẢO
+    ${context}${binary_hint}
+
+    ${images_note}### CÂU HỎI
+    ${question}
+
+    ### CÁC PHƯƠNG ÁN
+    ${options}
+
+    ### YÊU CẦU ĐẦU RA${format_instruction}
+
+  # Biến: context, binary_hint, images_note, question, options, format_instruction, option_analysis_example
+  analytical: |-
+    ### TÀI LIỆU THAM KHẢO
+    ${context}${binary_hint}
+
+    ${images_note}### CÂU HỎI
+    ${question}
+
+    ### CÁC PHƯƠNG ÁN
+    ${options}
+
+    ### YÊU CẦU ĐẦU RA${format_instruction}
+    Trả về ĐÚNG cấu trúc JSON sau:
+    {
+      "evidence": "Trích ngắn số liệu/câu then chốt từ tài liệu kèm số trang",
+      "option_analysis": {${option_analysis_example}},
+      "final_answer": "...",
+      "confidence": 0.9
+    }
+
+  # Biến: formulas, context, images_note, question, options
+  calc_code: |-
+    ### CÔNG THỨC CHUẨN TRONG SÁCH
+    ${formulas}
+
+    ### TÀI LIỆU THAM KHẢO
+    ${context}
+
+    ${images_note}### CÂU HỎI TÍNH TOÁN
+    ${question}
+
+    ### CÁC PHƯƠNG ÁN (để biết đơn vị cần xuất)
+    ${options}
+
+    Hãy viết đoạn mã Python ngắn nhất có thể (chỉ vài dòng), gán kết quả vào `result` và `print(result)`.
+    Trả về JSON: {"python_code": "..."}
+
+  # Gửi khi mã Python lần đầu chạy lỗi. Biến: error, code
+  calc_repair: |-
+    Mã trước lỗi: ${error}
+    Mã cũ:
+    ```python
+    ${code}
+    ```
+    Sửa thật ngắn, không dùng `import`, gán `result`. Trả JSON: {"python_code": "..."}
+
+  # Biến: context, images_note, question, options, formula_used, code, python_result, format_instruction
+  calc_logprob: |-
+    ### TÀI LIỆU THAM KHẢO
+    ${context}
+
+    ${images_note}### CÂU HỎI
+    ${question}
+
+    ### CÁC PHƯƠNG ÁN
+    ${options}
+
+    ### KẾT QUẢ TÍNH TOÁN TỪ PYTHON SANDBOX
+    - Công thức dùng: ${formula_used}
+    - Mã Python:
+    ```python
+    ${code}
+    ```
+    - Kết quả thực thi: ${python_result}
+    Đối chiếu kết quả Python với các phương án (lưu ý làm tròn và đơn vị). Nếu đề nhắc tới một Bảng cụ thể trong sách có giới hạn thực tế khác phép tính lý thuyết, ưu tiên số liệu trong Bảng.
+
+    ### YÊU CẦU ĐẦU RA${format_instruction}
+
+  # Biến: question, options, formula_used, parameters, code, python_result, format_instruction, option_analysis_example
+  calc_verdict: |-
+    ### CÂU HỎI
+    ${question}
+
+    ### CÁC PHƯƠNG ÁN
+    ${options}
+
+    ### KẾT QUẢ TÍNH TOÁN TỪ PYTHON SANDBOX
+    - Công thức dùng: ${formula_used}
+    - Tham số: ${parameters}
+    - Mã Python:
+    ```python
+    ${code}
+    ```
+    - Kết quả thực thi: ${python_result}
+
+    ### YÊU CẦU ĐẦU RA${format_instruction}
+    Trả về ĐÚNG JSON:
+    {
+      "evidence": "Công thức, phép tính và kết quả Python",
+      "option_analysis": {${option_analysis_example}},
+      "final_answer": "...",
+      "confidence": 0.95
+    }
+
+
+# ------------------------------------------------------------------------------
+# YÊU CẦU ĐỊNH DẠNG — nhánh sinh JSON (user.analytical, user.calc_verdict)
+# Code tự thêm 1 dòng trống trước mỗi khối; negation_warning chỉ chèn khi đề hỏi phủ định.
+# ------------------------------------------------------------------------------
+format_json:
+  # Biến: (không có)
+  negation_warning: |-
+    ⚠️ CẢNH BÁO PHỦ ĐỊNH: Đề hỏi phương án KHÔNG ĐÚNG / SAI / NGOẠI TRỪ. Trong option_analysis hãy ghi rõ từng phương án là Đúng hay Sai theo sách, rồi chọn phương án SAI vào final_answer!
+  # Biến: (không có)
+  multi_select: |-
+    Định dạng câu hỏi: CHỌN NHIỀU ĐÁP ÁN. Trường "final_answer" phải là mảng các chữ cái đúng (ví dụ: ["A", "C"]).
+  # Câu Đúng/Sai không có phương án. Biến: (không có)
+  true_false: |-
+    Định dạng câu hỏi: ĐÚNG / SAI. Trường "final_answer" phải là chuỗi "Đúng" hoặc "Sai".
+  # Biến: keys (vd "A/B/C/D")
+  single_choice: |-
+    Định dạng câu hỏi: CHỌN 1 ĐÁP ÁN DUY NHẤT (${keys}). Trường "final_answer" chỉ ghi 1 chữ cái in hoa (ví dụ: "B").
+  # Mẫu 1 phần tử trong "option_analysis" của JSON mẫu (nối bằng ", "). Biến: key
+  option_example_analytical: '"${key}": "Đúng/Sai - lý do ngắn"'
+  option_example_analytical_no_options: '"Nhận định": "Đúng/Sai - lý do ngắn"'
+  option_example_verdict: '"${key}": "Khớp/Không khớp với kết quả"'
+  option_example_verdict_no_options: '"Nhận định": "Đúng/Sai"'
+
+
+# ------------------------------------------------------------------------------
+# YÊU CẦU ĐỊNH DẠNG — nhánh chấm xác suất (user.logprob, user.calc_logprob)
+# LƯU Ý: chữ "Đáp án:" phải khớp với scoring.answer_prefix bên dưới.
+# ------------------------------------------------------------------------------
+format_logprob:
+  # Chỉ chèn cho single_choice / true_false khi đề hỏi phủ định. Biến: (không có)
+  negation_warning: |-
+    ⚠️ Đề hỏi phương án KHÔNG ĐÚNG / SAI / NGOẠI TRỪ: hãy chọn phương án SAI theo sách.
+  # Biến: true_label, false_label, option_lines
+  multi_select: |-
+    Định dạng: CHỌN NHIỀU ĐÁP ÁN. Đánh giá TỪNG phương án là ${true_label} hay ${false_label} theo sách, mỗi dòng một phương án:
+    ${option_lines}
+  # Một dòng trong ${option_lines}. Biến: key, true_label, false_label
+  multi_select_line: "${key}: ${true_label}/${false_label}"
+  # Câu Đúng/Sai không có phương án: chấm bằng chữ cái A/B. Biến: true_label, false_label
+  true_false: |-
+    Định dạng: Nhận định ĐÚNG/SAI theo sách. Các lựa chọn:
+    A. ${true_label} (nhận định khớp với tài liệu)
+    B. ${false_label} (nhận định mâu thuẫn với tài liệu)
+    Trả lời đúng 1 dòng dạng: Đáp án: <chữ cái>
+  # Biến: keys (vd "A/B/C/D")
+  single_choice: |-
+    Định dạng: CHỌN 1 ĐÁP ÁN (${keys}). Trả lời đúng 1 dòng dạng: Đáp án: <chữ cái>
+
+
+# ------------------------------------------------------------------------------
+# PHẦN MODEL "TỰ VIẾT" TRƯỚC KHI CHẤM (assistant prefix)
+# ------------------------------------------------------------------------------
+scoring:
+  # Model được đặt sẵn chữ này rồi chấm xác suất chữ cái tiếp theo. Biến: (không có)
+  answer_prefix: "Đáp án:"
+  # Tiêu đề đặt trước đoạn phân tích (chế độ think/deep) khi chấm. Biến: (không có)
+  analysis_title: "Phân tích:"
+
+analysis:
+  # Câu mở đầu viết sẵn cho đoạn phân tích (chế độ think / deep). Biến: first_key
+  steer_options_think: |-
+    Phân tích ngắn từng phương án, đối chiếu với tài liệu tham khảo (mỗi phương án 1-2 câu, ghi rõ Đúng/Sai theo sách):
+    - ${first_key}:
+  steer_options_deep: |-
+    Xét lần lượt từng phương án, đối chiếu với tài liệu tham khảo (mỗi phương án 1-2 câu, ghi rõ Đúng/Sai theo sách):
+    - ${first_key}:
+  # Câu Đúng/Sai không có phương án. Biến: (không có)
+  steer_true_false: |-
+    Đối chiếu nhận định với tài liệu tham khảo (ngắn gọn):
+    -
+  # Trường hợp còn lại. Biến: (không có)
+  steer_other: |-
+    Phân tích ngắn theo tài liệu tham khảo:
+    -
+  # Chỉ dùng khi reasoning.logprob_reasoning_tokens > 0 (mặc định tắt). Biến: (không có)
+  reasoning_tokens_request: |-
+    Trước tiên, phân tích thật ngắn từng phương án dựa trên tài liệu (mỗi phương án <= 12 từ). CHƯA ghi đáp án cuối cùng.
+
+
+# ------------------------------------------------------------------------------
+# CÁC KHỐI NHỎ CHÈN VÀO PROMPT
+# ------------------------------------------------------------------------------
+blocks:
+  # Khối ảnh. ${image_slot} là vị trí đặt ảnh thật — BẮT BUỘC giữ lại. Biến: count, image_slot
+  images_note: |-
+    ### HÌNH ẢNH ĐI KÈM CÂU HỎI (${count} ảnh)
+    ${image_slot}
+    Quan sát kỹ hình (sơ đồ, bảng, ký hiệu, số liệu). Thông tin trong hình là dữ kiện của đề bài; kết hợp với tài liệu tham khảo để trả lời.
+  # Khi câu hỏi không có phương án A/B/C/D. Biến: (không có)
+  options_empty: "(Không có phương án A/B/C/D — trả lời Đúng hoặc Sai)"
+  # Khi không tra được công thức nào. Biến: (không có)
+  formulas_empty: "(Không có công thức tra sẵn — dùng công thức trong Tài liệu tham khảo bên dưới)"
+  # Một công thức (tối đa 3, nối bằng dòng trống).
+  # Biến: formula_id, name, pages, latex, variables, conventions, example, python_template
+  formula_item: |-
+    - [${formula_id}] ${name} (Trang ${pages}):
+      Công thức: ${latex}
+      Biến số: ${variables}
+      Quy ước sách: ${conventions}
+      Ví dụ mẫu: ${example}
+      Mẫu Python gợi ý:
+    ${python_template}
+  # Kết quả chạy mã Python. Biến: result, stdout
+  sandbox_ok: "THÀNH CÔNG | result = ${result} | stdout = ${stdout}"
+  # Biến: error
+  sandbox_fail: "KHÔNG CHẠY ĐƯỢC SANDBOX (${error}) — hãy tính cẩn thận theo công thức trong tài liệu."
+
+  # Kiểm chứng nhồi bit / parity bằng Python (chèn sau tài liệu tham khảo)
+  binary_header: "### KẾT QUẢ KIỂM CHỨNG NHỊ PHÂN BẰNG PYTHON (CHÍNH XÁC TUYỆT ĐỐI 100% — HÃY DÙNG KẾT QUẢ NÀY)"
+  # Biến: key, src, max_ones, algo, expected, dst, status
+  binary_stuff_line: "- Phương án ${key}: vào `${src}` (chuỗi bit 1 liên tiếp dài nhất = ${max_ones}) -> ${algo} cho `${expected}` | đề ghi `${dst}` => **${status}**"
+  binary_algo_hdlc: "HDLC bit-stuffing (chèn 0 sau 5 bit 1 liên tiếp)"
+  binary_algo_can: "CAN bit-stuffing"
+  binary_status_match: "KHỚP CHÍNH XÁC (ĐÚNG)"
+  # Biến: expected
+  binary_status_mismatch: "KHÔNG KHỚP (SAI — kết quả đúng phải là ${expected})"
+  # Biến: key, src, ones, even, odd, dst
+  binary_parity_line: "- Phương án ${key}: `${src}` có ${ones} bit 1 -> parity chẵn: `${even}`, parity lẻ: `${odd}` (đề ghi `${dst}`)"

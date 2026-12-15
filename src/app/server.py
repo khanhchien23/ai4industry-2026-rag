@@ -204,6 +204,11 @@ async def health_check() -> dict[str, Any]:
         "warmup_seconds": getattr(state, "warmup_seconds", None),
         "uptime_s": round(time.time() - state.started_at, 1),
         "index_chunks": len(p.retriever.children),
+        "prompts_path": str(getattr(getattr(p, "prompts", None), "path", "")),
+        "prompts_hot_reload": bool(getattr(getattr(p, "prompts", None), "hot_reload", False)),
+        "debug_prompts_dir": (
+            str(p.tracer.out_dir) if getattr(getattr(p, "tracer", None), "enabled", False) else None
+        ),
         "embedding_model": p.cfg["embedding"]["model_name"],
         "embedding_device": getattr(p.retriever, "embed_device", "unknown"),
         "reranker_model": p.cfg.get("reranker", {}).get("model_name", "disabled"),

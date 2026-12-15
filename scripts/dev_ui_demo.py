@@ -28,6 +28,7 @@ import uvicorn  # noqa: E402
 
 from src.app import server  # noqa: E402
 from src.reasoning.llm_client import LLMClient  # noqa: E402
+from src.reasoning.prompts import PromptTracer, load_prompts  # noqa: E402
 from src.reasoning.rag_pipeline import AI4IndustryRAGPipeline  # noqa: E402
 from src.retrieval.retriever import HybridRetriever, RetrievalResult, est_tokens  # noqa: E402
 
@@ -109,6 +110,11 @@ def build_demo_pipeline() -> AI4IndustryRAGPipeline:
     p.analysis_max_tokens = 320
     p.auto_think_threshold = 0.6
     p.auto_think_threshold_multi = 0.8
+    # Prompt từ configs/prompts.yaml; demo bật hot reload mặc định để sửa prompt là thử được ngay.
+    # RAG_DEBUG_PROMPTS=1 -> ghi prompt từng câu vào logs/prompts/
+    os.environ.setdefault("RAG_PROMPTS_HOT_RELOAD", "1")
+    p.prompts = load_prompts()
+    p.tracer = PromptTracer.from_config()
     return p
 
 

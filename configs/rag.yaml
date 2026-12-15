@@ -53,3 +53,11 @@ reasoning:
   python_timeout_seconds: 2.0
   enable_self_consistency_on_low_conf: false
   hard_watchdog_seconds: 75
+
+# Prompt gửi cho LLM nằm trong file riêng (sửa prompt không cần sửa code).
+# Biến môi trường ghi đè: RAG_PROMPTS_PATH, RAG_PROMPTS_HOT_RELOAD, RAG_DEBUG_PROMPTS, RAG_DEBUG_PROMPTS_DIR
+prompts:
+  path: configs/prompts.yaml
+  hot_reload: false     # true = sửa prompts.yaml là câu hỏi kế tiếp dùng luôn (không nạp lại model)
+  debug_dump: false     # true = ghi prompt + kết quả LLM của mọi câu hỏi vào debug_dir
+  debug_dir: logs/prompts

@@ -23,3 +23,6 @@ eval_e2e_report.json
 *.log
 .DS_Store
 Thumbs.db
+
+# Prompt debug dumps (RAG_DEBUG_PROMPTS=1)
+logs/

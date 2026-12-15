@@ -6,9 +6,10 @@ Cách dùng trên Kaggle Notebook Interactive:
 1. Góc phải dưới -> Session options:
    - Accelerator: GPU T4 x2 (hoặc GPU P100)
    - Internet: On
-2. Add Input dataset chứa code (zip ai4industry-rag-kit-v2 do bạn tải lên; bản có src/app/input_parser.py được ưu tiên).
+2. Add Input dataset chứa code (zip ai4industry-rag-kit-v3 do bạn tải lên; bản có src/app/input_parser.py được ưu tiên).
 3. Dán toàn bộ nội dung file này vào 1 ô Code duy nhất rồi bấm Run.
-   Sau ~2–4 phút sẽ hiện link `https://xxxx.trycloudflare.com` để mở Web UI và gửi bạn bè test!
+   Mỗi session mới phải tải lại ~14 GB model: sau ~5–10 phút sẽ hiện link
+   `https://xxxx.trycloudflare.com` để mở Web UI và gửi bạn bè test!
 """
 
 import json
@@ -77,6 +78,13 @@ print("\n=== [3/4] Khởi chạy FastAPI (Port 9005) với Qwen/Qwen3.5-4B (no-t
 env = os.environ.copy()
 env["RAG_CONFIG_PATH"] = "configs/rag_docker_qwen35.yaml"
 
+# Chạy lại cell lần 2 trong cùng session: tắt server/tunnel cũ (do chính script này mở) để khỏi trùng cổng 9005
+subprocess.run(["pkill", "-f", "uvicorn src.app.server:app"], check=False)
+subprocess.run(["pkill", "-f", "cloudflared tunnel"], check=False)
+subprocess.run(["pkill", "-f", "nokey@localhost.run"], check=False)
+subprocess.run(["pkill", "-f", "ngrok http 9005"], check=False)
+time.sleep(2)
+
 log_f = SERVER_LOG.open("w", encoding="utf-8")
 server_proc = subprocess.Popen(
     [sys.executable, "-m", "uvicorn", "src.app.server:app", "--host", "127.0.0.1", "--port", "9005"],
@@ -86,25 +94,44 @@ server_proc = subprocess.Popen(
     stderr=subprocess.STDOUT,
 )
 
-# Đợi /health chuyển sang "ready" (lần đầu tải Qwen3.5-4B + Embedding + Reranker mất ~2-4 phút)
+# Đợi /health chuyển sang "ready".
+# Server chỉ trả lời /health SAU KHI nạp xong model + warm-up (nạp nằm trong lifespan), nên trong lúc
+# chờ ta in dòng log mới nhất của server để biết đang tải model nào / có lỗi gì.
+# Mỗi session Kaggle mới phải tải lại ~14 GB model (Qwen3.5-4B + Embedding + Reranker): thường 4–8 phút.
+WAIT_LIMIT_S = 1500
+
+
+def _last_log_line() -> str:
+    try:
+        txt = SERVER_LOG.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    # thanh tiến trình tải dùng \r -> lấy đoạn cuối cùng có nội dung
+    parts = [p.strip() for p in re.split(r"[\r\n]+", txt) if p.strip()]
+    return parts[-1][:160] if parts else ""
+
+
 t0 = time.time()
 ready_info = None
-while time.time() - t0 < 600:
+while time.time() - t0 < WAIT_LIMIT_S:
     if server_proc.poll() is not None:
         log_f.close()
         raise RuntimeError(f"Server thoát sớm! Log:\n{SERVER_LOG.read_text(encoding='utf-8')[-3000:]}")
+    info = None
     try:
         with urllib.request.urlopen("http://127.0.0.1:9005/health", timeout=3) as resp:
             info = json.loads(resp.read().decode("utf-8"))
-            if info.get("status") == "ready":
-                ready_info = info
-                break
-            if info.get("status") == "error":
-                raise RuntimeError(f"Lỗi nạp model: {info}")
-            print(f"  ... đang tải & nạp model vào GPU Kaggle ({int(time.time() - t0)}s) ...", flush=True)
     except Exception:
-        print(f"  ... đang khởi động server ({int(time.time() - t0)}s) ...", flush=True)
-    time.sleep(8)
+        info = None  # server chưa mở cổng (đang nạp model trong lifespan)
+    if info and info.get("status") == "ready":
+        ready_info = info
+        break
+    if info and info.get("status") == "error":
+        raise RuntimeError(
+            f"Lỗi nạp model: {info.get('error')}\nLog:\n{SERVER_LOG.read_text(encoding='utf-8')[-3000:]}"
+        )
+    print(f"  ... đang tải/nạp model ({int(time.time() - t0)}s) | log: {_last_log_line()}", flush=True)
+    time.sleep(10)
 
 assert ready_info is not None, f"Quá thời gian chờ model! Log:\n{SERVER_LOG.read_text(encoding='utf-8')[-3000:]}"
 print("\nSERVER ĐÃ SẴN SÀNG:", json.dumps(ready_info, ensure_ascii=False, indent=2), flush=True)
@@ -114,13 +141,41 @@ import queue
 import threading
 
 TUNNEL_WAIT_S = 45  # chờ tối đa cho mỗi lần mở tunnel
+_KEEP_STDIN = []  # giữ stdin của tiến trình tunnel luôn mở
+NGROK_BIN = Path("/kaggle/working/ngrok")
+
+
+def _kaggle_secret(name):
+    """Đọc Kaggle Secret (Add-ons -> Secrets) hoặc biến môi trường; không có thì trả ''."""
+    val = os.environ.get(name, "")
+    if val:
+        return val.strip()
+    try:
+        from kaggle_secrets import UserSecretsClient
+        return (UserSecretsClient().get_secret(name) or "").strip()
+    except Exception as exc:
+        print(f"  (không đọc được secret {name}: {type(exc).__name__})", flush=True)
+        return ""
+
+
+NGROK_AUTHTOKEN = _kaggle_secret("NGROK_AUTHTOKEN")
+NGROK_DOMAIN = _kaggle_secret("NGROK_DOMAIN") if NGROK_AUTHTOKEN else ""  # tuỳ chọn: tên miền cố định
+if NGROK_AUTHTOKEN:
+    print("Đã thấy secret NGROK_AUTHTOKEN -> ưu tiên mở link bằng ngrok.", flush=True)
+else:
+    print("KHÔNG thấy secret NGROK_AUTHTOKEN -> dùng Cloudflare/localhost.run (kém ổn định).\n"
+          "  Muốn dùng ngrok: Add-ons -> Secrets -> thêm NGROK_AUTHTOKEN và TÍCH CHỌN cho notebook này.",
+          flush=True)
 
 
 def _start_tunnel(name, cmd, url_re):
     """Chạy 1 tunnel, đọc log ở luồng riêng; trả (proc, url) hoặc (None, None) nếu thất bại."""
     try:
-        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        # stdin=PIPE và KHÔNG đóng: với stdin rỗng (DEVNULL), ssh gửi EOF -> localhost.run đóng tunnel
+        # ngay sau khi in link ("No tunnel here").
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True, bufsize=1)
+        _KEEP_STDIN.append(proc.stdin)
     except FileNotFoundError as exc:
         print(f"[{name}] không chạy được: {exc}", flush=True)
         return None, None
@@ -143,15 +198,79 @@ def _start_tunnel(name, cmd, url_re):
         print(f"[{name}]", ln.rstrip()[:300], flush=True)
         m = re.search(url_re, ln)
         if m:
-            # tiếp tục xả log ở nền để tunnel không bị nghẽn pipe
-            threading.Thread(target=lambda: [lines.get() for _ in iter(int, 1)], daemon=True).start()
-            return proc, m.group(1)
+            url = m.group(1)
+            print(f"[{name}] Có link {url} -> đang kiểm tra truy cập (CHƯA mở vội) ...", flush=True)
+            # cloudflared in ra link TRƯỚC khi kết nối xong -> phải kiểm tra link thật sự mở được
+            # (nếu không sẽ gặp "DNS address could not be found" / NXDOMAIN).
+            threading.Thread(target=_drain, args=(name, lines), daemon=True).start()
+            if _url_works(url, proc):
+                return proc, url
+            print(f"[{name}] Link {url} không truy cập được -> bỏ, mở tunnel khác.", flush=True)
+            break
     proc.terminate()
     return None, None
 
 
+def _drain(name, lines):
+    """Xả log tunnel ở nền (tránh nghẽn pipe); chỉ in các dòng lỗi."""
+    while True:
+        ln = lines.get()
+        if ln is None:
+            print(f"[{name}] tiến trình tunnel đã thoát.", flush=True)
+            return
+        if re.search(r"\b(ERR|error|failed|429)\b", ln, re.I):
+            print(f"[{name}]", ln.rstrip()[:300], flush=True)
+
+
+def _url_works(url, proc, limit_s=90):
+    """Gọi thử {url}/health qua Internet cho tới khi trả 'ready' (DNS của link mới cần vài chục giây)."""
+    deadline = time.time() + limit_s
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            return False
+        try:
+            req = urllib.request.Request(f"{url}/health", headers={
+                "User-Agent": "Mozilla/5.0",
+                "ngrok-skip-browser-warning": "1",  # bỏ trang cảnh báo của ngrok bản miễn phí
+            })
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                if b'"ready"' in resp.read():
+                    return True
+        except Exception:
+            pass
+        time.sleep(5)
+    return False
+
+
+def _ngrok_tunnel():
+    """ngrok (cần tài khoản miễn phí): ổn định nhất, có thể dùng tên miền cố định."""
+    if not NGROK_BIN.exists():
+        import tarfile
+        tgz = Path("/kaggle/working/ngrok.tgz")
+        urllib.request.urlretrieve(
+            "https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz", str(tgz))
+        with tarfile.open(tgz) as tf:
+            tf.extract("ngrok", path=str(NGROK_BIN.parent))
+        os.chmod(NGROK_BIN, 0o755)
+    subprocess.run([str(NGROK_BIN), "config", "add-authtoken", NGROK_AUTHTOKEN],
+                   check=False, capture_output=True)
+    cmd = [str(NGROK_BIN), "http", "9005", "--log", "stdout", "--log-format", "logfmt"]
+    if NGROK_DOMAIN:
+        dom = NGROK_DOMAIN.replace("https://", "").strip("/")
+        cmd += ["--url", f"https://{dom}"]
+    return _start_tunnel("ngrok", cmd, r"url=(https://[a-z0-9.-]+\.ngrok[a-z0-9.-]*)")
+
+
 def open_tunnel():
-    """Thử Cloudflare tối đa 3 lần (lỗi 429 = Cloudflare đang giới hạn IP Kaggle), rồi localhost.run."""
+    """ngrok (nếu có secret) -> Cloudflare tối đa 3 lần (429 = Cloudflare giới hạn IP Kaggle) -> localhost.run."""
+    if NGROK_AUTHTOKEN:
+        try:
+            proc, url = _ngrok_tunnel()
+            if url:
+                return proc, url
+        except Exception as exc:
+            print(f"[ngrok] lỗi: {type(exc).__name__}: {exc}", flush=True)
+        print("  ngrok chưa mở được -> thử Cloudflare ...", flush=True)
     cf_cmd = [str(CLOUDFLARED_BIN), "tunnel", "--protocol", "http2",
               "--url", "http://127.0.0.1:9005", "--no-autoupdate"]
     for attempt in range(1, 4):
@@ -171,6 +290,8 @@ def announce(url):
     print("\n" + "=" * 72, flush=True)
     print("  WEB UI AI4INDUSTRY (QWEN3.5-4B NO-THINKING TRÊN GPU KAGGLE) ĐÃ MỞ!", flush=True)
     print(f"  MỞ NGAY LINK NÀY:  {url}", flush=True)
+    print("  (Đã kiểm tra: link mở được từ Internet. Nếu máy bạn vẫn báo không tìm thấy DNS,")
+    print("   đợi 1 phút rồi tải lại trang — trình duyệt đôi khi nhớ kết quả DNS lỗi lúc trước.)", flush=True)
     print("  (Giữ nguyên ô này đang chạy; khi test xong bấm nút Stop trên Kaggle)", flush=True)
     print("=" * 72 + "\n", flush=True)
 

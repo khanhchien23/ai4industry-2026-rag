@@ -29,6 +29,7 @@ from typing import Any
 import yaml
 
 from src.reasoning.llm_client import IMAGE_SLOT, LLMClient
+from src.reasoning.prompts import PromptBook, PromptTracer, get_default_prompts, load_prompts
 from src.retrieval.retriever import HybridRetriever, RetrievalResult
 from src.tools.python_sandbox import SandboxResult, execute_python_sandbox
 
@@ -36,54 +37,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 # ==============================================================================
-# PROMPT TEMPLATES (TIẾNG VIỆT KỸ THUẬT — NGẮN GỌN, CHẶT CHẼ CHO MODEL 3B–4B)
+# PROMPT: toàn bộ nội dung prompt nằm trong configs/prompts.yaml (xem src/reasoning/prompts.py)
 # ==============================================================================
-SYSTEM_PATH_A = """Bạn là chuyên gia kỹ thuật về Mạng Truyền Thông Công Nghiệp (giáo trình GS. Hoàng Minh Sơn).
-Nhiệm vụ: Trả lời chính xác câu hỏi trắc nghiệm CHỈ DỰA TRÊN tài liệu tham khảo được cung cấp.
-
-QUY TẮC BẮT BUỘC:
-1. KHÔNG tự bịa kiến thức ngoài tài liệu. Trích dẫn cực ngắn (tối đa 1 câu <= 25 từ kèm số trang).
-2. Nếu tài liệu có mục `[Lưu ý đính chính kỹ thuật]`: ưu tiên số liệu/khẳng định CHÍNH VĂN trong sách giáo khoa trước; chỉ cân nhắc số liệu đính chính nếu số liệu chính văn không xuất hiện trong các phương án lựa chọn.
-3. Trong `option_analysis`, đánh giá mỗi phương án A/B/C/D thật NGẮN GỌN (<= 12 từ mỗi phương án), ghi rõ bắt đầu bằng "Đúng -" hoặc "Sai -".
-4. CHÚ Ý CÂU HỎI PHỦ ĐỊNH: nếu đề hỏi "KHÔNG đúng", "SAI", "NGOẠI TRỪ", "KHÔNG phải" -> ví dụ A=Đúng, B=Đúng, C=Sai, D=Đúng thì `final_answer` PHẢI là "C" (phương án SAI theo sách)!
-5. Chỉ trả về DUY NHẤT một đối tượng JSON hợp lệ, ngắn gọn, KHÔNG lặp từ, KHÔNG kèm chữ thừa ngoài JSON."""
-
-SYSTEM_PATH_B_CODE = """Bạn là kỹ sư tự động hóa viết mã Python tính toán theo giáo trình Mạng Truyền Thông Công Nghiệp (Hoàng Minh Sơn).
-Nhiệm vụ: Từ câu hỏi, công thức và tài liệu tham khảo, viết một đoạn mã Python ngắn để tính kết quả chính xác.
-
-QUY TẮC VIẾT MÃ:
-1. Đã có sẵn các hàm toán học (`math`, `log2`, `log10`, `sqrt`, `ceil`, `floor`, `pow`) và các hàm chuyên ngành:
-   - `crc_remainder(data_bits, poly_bits)` -> chuỗi bit phần dư CRC
-   - `crc_frame(data_bits, poly_bits)` -> khung bit sau khi gắn CRC
-   - `bit_stuff_hdlc(bits)` -> nhồi bit 0 sau 5 bit 1 liên tiếp (HDLC)
-   - `bit_stuff_can(bits)` -> nhồi bit đảo sau 5 bit giống nhau liên tiếp (CAN)
-   - `even_parity(bits)` / `odd_parity(bits)` -> bit chẵn lẻ
-   - `hamming_distance(a, b)` -> khoảng cách Hamming
-   - `efficiency(data_bits, total_bits)` -> hiệu suất truyền (%)
-2. KHÔNG dùng câu lệnh `import` (mọi hàm toán học và hàm chuyên ngành cần thiết đã có sẵn).
-3. BẮT BUỘC khai báo & gán giá trị số cụ thể lấy từ đề bài cho TẤT CẢ các biến trước khi tính (tuyệt đối không dùng biến chưa khai báo như `n_slaves` hay `n_err`).
-4. Bắt buộc gán kết quả cuối cùng vào biến `result` và `print(result)`.
-5. Tuân thủ đúng quy ước đơn vị trong tài liệu (ví dụ: 1 kbit/s = 1000 bit/s hay 1024, quy đổi ms/µs/s, byte = 8 bit).
-6. Chỉ trả về DUY NHẤT JSON ngắn gọn có đúng 1 trường `python_code` (không giải thích dài dòng):
-   {"python_code": "..."}"""
-
-SYSTEM_PATH_B_VERDICT = """Bạn là chuyên gia kỹ thuật Mạng Truyền Thông Công Nghiệp.
-Bạn được cung cấp kết quả tính toán từ máy tính Python cùng tài liệu tham khảo.
-QUY TẮC:
-1. Đối chiếu KẾT QUẢ PYTHON với từng phương án để chọn đáp án khớp nhất (lưu ý làm tròn số và đơn vị).
-2. Nếu câu hỏi nhắc trực tiếp một Bảng cụ thể trong sách (vd: Bảng 2.6) có giới hạn chuẩn thực tế nhỏ hơn phép chia lý thuyết (vd tối đa 32 trạm/đoạn), ưu tiên đúng số liệu trong Bảng của sách.
-3. Trả lời cực kỳ ngắn gọn (mỗi phương án <= 8 từ) và chỉ xuất DUY NHẤT một đối tượng JSON hợp lệ, KHÔNG kèm chữ thừa."""
-
-# Prompt cho chế độ chọn đáp án bằng xác suất token (answer_mode: logprob)
-SYSTEM_LOGPROB = """Bạn là chuyên gia kỹ thuật về Mạng Truyền Thông Công Nghiệp (giáo trình GS. Hoàng Minh Sơn).
-Nhiệm vụ: Trả lời câu hỏi trắc nghiệm CHỈ DỰA TRÊN tài liệu tham khảo được cung cấp.
-
-QUY TẮC:
-1. KHÔNG dùng kiến thức ngoài tài liệu.
-2. Nếu tài liệu có mục `[Lưu ý đính chính kỹ thuật]`: ưu tiên số liệu CHÍNH VĂN sách giáo khoa; chỉ dùng số liệu đính chính khi số liệu chính văn không có trong các phương án.
-3. CÂU HỎI PHỦ ĐỊNH ("KHÔNG đúng", "SAI", "NGOẠI TRỪ", "KHÔNG phải"): đáp án là phương án SAI theo sách.
-4. Trả lời đúng định dạng được yêu cầu, không giải thích thêm."""
-
 TRUE_LABEL = "Đúng"
 FALSE_LABEL = "Sai"
 
@@ -136,6 +91,7 @@ class RAGAnswer:
     thinking_text: str = ""       # nội dung suy nghĩ của model (để hiển thị trên UI)
     think_mode: str = "fast"      # chế độ được yêu cầu: fast | auto | think | deep
     think_escalated: bool = False # chế độ auto: có phải phân tích lại vì độ tin cậy thấp không
+    debug_trace_dir: str | None = None  # thư mục ghi prompt của câu này (khi bật RAG_DEBUG_PROMPTS)
 
 
 # ==============================================================================
@@ -306,13 +262,15 @@ def normalize_final_answer(
     return valid_keys[0], "default_fallback"
 
 
-def format_options_block(options: dict[str, str] | None) -> str:
+def format_options_block(options: dict[str, str] | None, prompts: PromptBook | None = None) -> str:
     if not options:
-        return "(Không có phương án A/B/C/D — trả lời Đúng hoặc Sai)"
+        return (prompts or get_default_prompts()).text("blocks.options_empty")
     return "\n".join(f"{k.upper()}. {v}" for k, v in options.items())
 
 
-def _build_binary_verification_hint(question: str, options: dict[str, str] | None) -> str:
+def _build_binary_verification_hint(
+    question: str, options: dict[str, str] | None, prompts: PromptBook | None = None
+) -> str:
     """
     Tiền kiểm chứng nhị phân bằng Python thuần (~0.2ms, 0 lượt gọi LLM) để khắc phục
     điểm mù BPE Tokenizer (LLM hay đếm nhầm số bit 1/0 trong chuỗi như '0111110').
@@ -326,6 +284,7 @@ def _build_binary_verification_hint(question: str, options: dict[str, str] | Non
     is_parity = bool(re.search(r"(?:parity|bit\s+chẵn\s+lẻ|chẵn\s+lẻ)", q_low))
     if not (is_bit_stuff or is_parity):
         return ""
+    P = prompts or get_default_prompts()
 
     def _hdlc(bits: str, n: int = 5) -> str:
         out, ones = [], 0
@@ -360,45 +319,45 @@ def _build_binary_verification_hint(question: str, options: dict[str, str] | Non
         src_bits, dst_bits = m.group(1), m.group(2)
         if is_bit_stuff:
             expected = _can(src_bits) if is_can_stuff else _hdlc(src_bits)
-            algo = "CAN bit-stuffing" if is_can_stuff else "HDLC bit-stuffing (chèn 0 sau 5 bit 1 liên tiếp)"
+            algo = P.text("blocks.binary_algo_can" if is_can_stuff else "blocks.binary_algo_hdlc")
             max_ones = max((len(g) for g in re.findall(r"1+", src_bits)), default=0)
-            status = "KHỚP CHÍNH XÁC (ĐÚNG)" if expected == dst_bits else f"KHÔNG KHỚP (SAI — kết quả đúng phải là {expected})"
-            lines.append(
-                f"- Phương án {k.upper()}: vào `{src_bits}` (chuỗi bit 1 liên tiếp dài nhất = {max_ones}) "
-                f"-> {algo} cho `{expected}` | đề ghi `{dst_bits}` => **{status}**"
+            status = (
+                P.text("blocks.binary_status_match")
+                if expected == dst_bits
+                else P.render("blocks.binary_status_mismatch", expected=expected)
             )
+            lines.append(P.render(
+                "blocks.binary_stuff_line", key=k.upper(), src=src_bits, max_ones=max_ones, algo=algo,
+                expected=expected, dst=dst_bits, status=status,
+            ))
         elif is_parity:
             ones = src_bits.count("1")
             p_even = "0" if ones % 2 == 0 else "1"
             p_odd = "0" if ones % 2 == 1 else "1"
-            lines.append(
-                f"- Phương án {k.upper()}: `{src_bits}` có {ones} bit 1 -> parity chẵn: `{src_bits + p_even}`, parity lẻ: `{src_bits + p_odd}` (đề ghi `{dst_bits}`)"
-            )
+            lines.append(P.render(
+                "blocks.binary_parity_line", key=k.upper(), src=src_bits, ones=ones,
+                even=src_bits + p_even, odd=src_bits + p_odd, dst=dst_bits,
+            ))
 
     if not lines:
         return ""
-    return (
-        "\n\n### KẾT QUẢ KIỂM CHỨNG NHỊ PHÂN BẰNG PYTHON (CHÍNH XÁC TUYỆT ĐỐI 100% — HÃY DÙNG KẾT QUẢ NÀY)\n"
-        + "\n".join(lines)
-    )
+    return "\n\n" + P.text("blocks.binary_header") + "\n" + "\n".join(lines)
 
 
-def format_formulas_block(matched_formulas: list[dict[str, Any]]) -> str:
+def format_formulas_block(matched_formulas: list[dict[str, Any]], prompts: PromptBook | None = None) -> str:
+    P = prompts or get_default_prompts()
     if not matched_formulas:
-        return "(Không có công thức tra sẵn — dùng công thức trong Tài liệu tham khảo bên dưới)"
+        return P.text("blocks.formulas_empty")
     blocks: list[str] = []
     for f in matched_formulas[:3]:
         var_desc = ", ".join(f"{k}: {v}" for k, v in f.get("variables", {}).items())
         conv = "; ".join(f.get("book_conventions", [])) or f.get("notes", "")
         example = f.get("worked_example", "")
-        blocks.append(
-            f"- [{f['formula_id']}] {f['name']} (Trang {f.get('book_pages')}):\n"
-            f"  Công thức: {f['latex']}\n"
-            f"  Biến số: {var_desc}\n"
-            f"  Quy ước sách: {conv}\n"
-            f"  Ví dụ mẫu: {example}\n"
-            f"  Mẫu Python gợi ý:\n{f.get('python_template', '')}"
-        )
+        blocks.append(P.render(
+            "blocks.formula_item", formula_id=f["formula_id"], name=f["name"], pages=str(f.get("book_pages")),
+            latex=f["latex"], variables=var_desc, conventions=conv, example=example,
+            python_template=f.get("python_template", ""),
+        ))
     return "\n\n".join(blocks)
 
 
@@ -435,6 +394,56 @@ class AI4IndustryRAGPipeline:
         self.auto_think_threshold = float(self.reasoning_cfg.get("auto_think_threshold", 0.6))
         # Chọn nhiều: độ tin cậy = trung bình max(P, 1-P) từng phương án (0.5 = hoàn toàn không chắc)
         self.auto_think_threshold_multi = float(self.reasoning_cfg.get("auto_think_threshold_multi", 0.8))
+        # Prompt đọc từ configs/prompts.yaml (mục `prompts:` trong file cấu hình / biến môi trường RAG_PROMPTS_*)
+        self.prompts = load_prompts(self.cfg)
+        self.tracer = PromptTracer.from_config(self.cfg)
+
+    @property
+    def P(self) -> PromptBook:
+        # getattr: một số script dựng pipeline bằng object.__new__ (không qua __init__)
+        return getattr(self, "prompts", None) or get_default_prompts()
+
+    @property
+    def _tracer(self) -> PromptTracer:
+        t = getattr(self, "tracer", None)
+        if t is None:
+            t = self.tracer = PromptTracer(enabled=False)
+        return t
+
+    # --------------------------------------------------------------------------
+    # GỌI LLM QUA 2 HÀM NÀY ĐỂ GHI PROMPT KHI BẬT DEBUG (RAG_DEBUG_PROMPTS=1)
+    # --------------------------------------------------------------------------
+    def _gen(self, stage: str, messages: list[dict[str, Any]], **kw: Any):
+        tracer = self._tracer
+        try:
+            resp = self.llm.generate(messages, **kw)
+        except Exception as exc:
+            tracer.record(stage, messages, assistant_prefix=kw.get("assistant_prefix"),
+                          images=len(kw.get("images") or []), error=f"{type(exc).__name__}: {exc}")
+            raise
+        if tracer.enabled:
+            params = {k: v for k, v in kw.items() if k not in ("images", "assistant_prefix")}
+            params["latency_ms"] = round(float(getattr(resp, "latency_ms", 0.0) or 0.0), 1)
+            params["completion_tokens"] = getattr(resp, "completion_tokens", None)
+            tracer.record(stage, messages, assistant_prefix=kw.get("assistant_prefix"), params=params,
+                          output=resp.text, thinking=getattr(resp, "thinking", None),
+                          images=len(kw.get("images") or []))
+        return resp
+
+    def _score(self, stage: str, messages: list[dict[str, Any]], steps: list[tuple[str, list[str]]],
+               images: list[bytes] | None = None):
+        tracer = self._tracer
+        try:
+            probs, ms = self.llm.score_choices(messages, steps, images=images)
+        except Exception as exc:
+            tracer.record(stage, messages, images=len(images or []), error=f"{type(exc).__name__}: {exc}")
+            raise
+        if tracer.enabled:
+            prefix = "".join(p for p, _ in steps)
+            tracer.record(stage, messages, assistant_prefix=prefix,
+                          params={"steps": [(p, labels) for p, labels in steps], "latency_ms": round(ms, 1)},
+                          scores=probs, images=len(images or []))
+        return probs, ms
 
     @property
     def use_logprob(self) -> bool:
@@ -457,6 +466,7 @@ class AI4IndustryRAGPipeline:
         """
         t_start = time.perf_counter()
         mode = normalize_think_mode(thinking)
+        self.P.maybe_reload()
 
         # Bước 1: 5-Stage Hybrid Retrieval + Rerank + Context Packing (tìm theo text câu hỏi)
         ret: RetrievalResult = self.retriever.retrieve(question, options)
@@ -465,6 +475,14 @@ class AI4IndustryRAGPipeline:
             {p for ctx in ret.selected_contexts for p in ctx.get("book_pages", [])}
         )
 
+        trace_dir = self._tracer.start(question, options, {
+            "think_mode": mode,
+            "answer_format": effective_format,
+            "reasoning_mode": ret.analysis.reasoning_mode,
+            "is_negated": ret.analysis.is_negated,
+            "images": len(images or []),
+            "retrieved_pages": retrieved_pages,
+        })
         warnings: list[str] = []
         llm_images: list[bytes] | None = None
         if images:
@@ -525,6 +543,14 @@ class AI4IndustryRAGPipeline:
 
         total_ms = (time.perf_counter() - t_start) * 1000.0
         ans.timings_ms["total_e2e_ms"] = round(total_ms, 1)
+        if trace_dir:
+            ans.debug_trace_dir = trace_dir
+            self._tracer.finish({
+                "final_answer": ans.final_answer, "confidence": ans.confidence, "answer_mode": ans.answer_mode,
+                "option_probs": ans.option_probs, "option_analysis": ans.option_analysis,
+                "python_code": ans.python_code, "python_output": ans.python_output,
+                "parse_warning": ans.parse_warning, "timings_ms": ans.timings_ms,
+            })
         return ans
 
     def _dispatch(self, *, images: list[bytes] | None, **call: Any) -> RAGAnswer:
@@ -542,21 +568,15 @@ class AI4IndustryRAGPipeline:
                 return ans
         return self._run_path_a_analytical(images=images, **call)
 
-    @staticmethod
-    def _analysis_steer(answer_format: str, options: dict[str, str] | None, *, deep: bool) -> str:
+    def _analysis_steer(self, answer_format: str, options: dict[str, str] | None, *, deep: bool) -> str:
         """Câu mở đầu viết sẵn cho phần phân tích: đi thẳng vào xét từng phương án theo tài liệu."""
         keys = [k.upper() for k in options.keys()] if options else []
         if answer_format == "true_false" and not keys:
-            head = "Đối chiếu nhận định với tài liệu tham khảo (ngắn gọn):\n-"
-        elif keys:
-            head = (
-                "Xét lần lượt từng phương án, đối chiếu với tài liệu tham khảo "
-                "(mỗi phương án 1-2 câu, ghi rõ Đúng/Sai theo sách):\n"
-                f"- {keys[0]}:"
-            )
-        else:
-            head = "Phân tích ngắn theo tài liệu tham khảo:\n-"
-        return head if deep else head.replace("Xét lần lượt", "Phân tích ngắn")
+            return self.P.text("analysis.steer_true_false")
+        if keys:
+            key = "analysis.steer_options_deep" if deep else "analysis.steer_options_think"
+            return self.P.render(key, first_key=keys[0])
+        return self.P.text("analysis.steer_other")
 
     @staticmethod
     def _analysis_stop_regex(options: dict[str, str] | None) -> str:
@@ -567,41 +587,31 @@ class AI4IndustryRAGPipeline:
             return rf"\n\s*[-*]?\s*\**{last}\**\s*[:.)][^\n]{{3,}}\n"
         return r"\n-[^\n]{3,}\n\s*\n"
 
-    @staticmethod
-    def _images_note(images: list[bytes] | None) -> str:
+    def _images_note(self, images: list[bytes] | None) -> str:
         if not images:
             return ""
-        return (
-            f"### HÌNH ẢNH ĐI KÈM CÂU HỎI ({len(images)} ảnh)\n{IMAGE_SLOT}\n"
-            "Quan sát kỹ hình (sơ đồ, bảng, ký hiệu, số liệu). Thông tin trong hình là dữ kiện của đề bài; "
-            "kết hợp với tài liệu tham khảo để trả lời.\n\n"
-        )
+        return self.P.render("blocks.images_note", count=len(images), image_slot=IMAGE_SLOT) + "\n\n"
 
     def _remaining_seconds(self, t_start: float) -> float:
         return max(5.0, self.hard_watchdog - (time.perf_counter() - t_start))
 
     def _build_format_instruction(self, answer_format: str, options: dict[str, str] | None, is_negated: bool) -> str:
-        neg_warn = (
-            "\n⚠️ CẢNH BÁO PHỦ ĐỊNH: Đề hỏi phương án KHÔNG ĐÚNG / SAI / NGOẠI TRỪ. "
-            "Trong option_analysis hãy ghi rõ từng phương án là Đúng hay Sai theo sách, rồi chọn phương án SAI vào final_answer!"
-            if is_negated
-            else ""
-        )
+        P = self.P
+        neg_warn = "\n" + P.text("format_json.negation_warning") if is_negated else ""
         if answer_format == "multi_select":
-            return (
-                f"{neg_warn}\nĐịnh dạng câu hỏi: CHỌN NHIỀU ĐÁP ÁN. "
-                'Trường "final_answer" phải là mảng các chữ cái đúng (ví dụ: ["A", "C"]).'
-            )
+            return f"{neg_warn}\n" + P.text("format_json.multi_select")
         if answer_format == "true_false" and not options:
-            return (
-                f"{neg_warn}\nĐịnh dạng câu hỏi: ĐÚNG / SAI. "
-                'Trường "final_answer" phải là chuỗi "Đúng" hoặc "Sai".'
-            )
+            return f"{neg_warn}\n" + P.text("format_json.true_false")
         keys_str = "/".join(k.upper() for k in (options.keys() if options else ["A", "B", "C", "D"]))
-        return (
-            f"{neg_warn}\nĐịnh dạng câu hỏi: CHỌN 1 ĐÁP ÁN DUY NHẤT ({keys_str}). "
-            'Trường "final_answer" chỉ ghi 1 chữ cái in hoa (ví dụ: "B").'
-        )
+        return f"{neg_warn}\n" + P.render("format_json.single_choice", keys=keys_str)
+
+    def _option_analysis_example(self, options: dict[str, str] | None, kind: str) -> str:
+        """Mẫu trường option_analysis trong JSON mẫu; kind = analytical | verdict."""
+        if options:
+            return ", ".join(
+                self.P.render(f"format_json.option_example_{kind}", key=k.upper()) for k in options.keys()
+            )
+        return self.P.text(f"format_json.option_example_{kind}_no_options")
 
     # --------------------------------------------------------------------------
     # CHỌN ĐÁP ÁN BẰNG XÁC SUẤT TOKEN (answer_mode: logprob)
@@ -609,28 +619,19 @@ class AI4IndustryRAGPipeline:
     def _logprob_format_instruction(
         self, answer_format: str, options: dict[str, str] | None, is_negated: bool
     ) -> str:
-        neg_warn = (
-            "\n⚠️ Đề hỏi phương án KHÔNG ĐÚNG / SAI / NGOẠI TRỪ: hãy chọn phương án SAI theo sách."
-            if is_negated
-            else ""
-        )
+        P = self.P
+        labels = {"true_label": TRUE_LABEL, "false_label": FALSE_LABEL}
+        neg_warn = "\n" + P.text("format_logprob.negation_warning") if is_negated else ""
         if answer_format == "multi_select" and options:
-            keys = list(options.keys())
-            lines = "\n".join(f"{k.upper()}: {TRUE_LABEL}/{FALSE_LABEL}" for k in keys)
-            return (
-                "\nĐịnh dạng: CHỌN NHIỀU ĐÁP ÁN. Đánh giá TỪNG phương án là "
-                f"{TRUE_LABEL} hay {FALSE_LABEL} theo sách, mỗi dòng một phương án:\n{lines}"
+            lines = "\n".join(
+                P.render("format_logprob.multi_select_line", key=k.upper(), **labels) for k in options.keys()
             )
+            return "\n" + P.render("format_logprob.multi_select", option_lines=lines, **labels)
         if answer_format == "true_false" and not options:
             # Chấm bằng chữ cái A/B: token "Đúng"/"Sai" lệch xác suất rõ rệt ở model nhỏ, token chữ cái thì không
-            return (
-                f"{neg_warn}\nĐịnh dạng: Nhận định ĐÚNG/SAI theo sách. Các lựa chọn:\n"
-                f"A. {TRUE_LABEL} (nhận định khớp với tài liệu)\n"
-                f"B. {FALSE_LABEL} (nhận định mâu thuẫn với tài liệu)\n"
-                "Trả lời đúng 1 dòng dạng: Đáp án: <chữ cái>"
-            )
+            return f"{neg_warn}\n" + P.render("format_logprob.true_false", **labels)
         keys_str = "/".join(k.upper() for k in (options.keys() if options else ["A", "B", "C", "D"]))
-        return f"{neg_warn}\nĐịnh dạng: CHỌN 1 ĐÁP ÁN ({keys_str}). Trả lời đúng 1 dòng dạng: Đáp án: <chữ cái>"
+        return f"{neg_warn}\n" + P.render("format_logprob.single_choice", keys=keys_str)
 
     def _logprob_decide(
         self,
@@ -667,7 +668,8 @@ class AI4IndustryRAGPipeline:
         if thinking in ("think", "deep"):
             steer = self._analysis_steer(answer_format, options, deep=thinking == "deep")
             if thinking == "deep":
-                think = self.llm.generate(
+                think = self._gen(
+                    "phan_tich_deep (<think>)",
                     messages,
                     max_new_tokens=getattr(self, "thinking_max_tokens", 1024),
                     timeout_seconds=getattr(self, "thinking_timeout", 90.0),
@@ -681,7 +683,8 @@ class AI4IndustryRAGPipeline:
                     parts.append(f"Kết luận sơ bộ: {think.text.strip()}")
                 reasoning = "\n\n".join(parts)
             else:
-                think = self.llm.generate(
+                think = self._gen(
+                    "phan_tich_think",
                     messages,
                     max_new_tokens=getattr(self, "analysis_max_tokens", 320),
                     timeout_seconds=getattr(self, "thinking_timeout", 90.0),
@@ -704,12 +707,11 @@ class AI4IndustryRAGPipeline:
                 {"role": "system", "content": system_prompt},
                 {
                     "role": "user",
-                    "content": user_prompt
-                    + "\n\nTrước tiên, phân tích thật ngắn từng phương án dựa trên tài liệu "
-                    "(mỗi phương án <= 12 từ). CHƯA ghi đáp án cuối cùng.",
+                    "content": user_prompt + "\n\n" + self.P.text("analysis.reasoning_tokens_request"),
                 },
             ]
-            think = self.llm.generate(
+            think = self._gen(
+                "phan_tich_truoc_khi_cham",
                 think_msgs,
                 max_new_tokens=self.logprob_reasoning_tokens,
                 timeout_seconds=self._remaining_seconds(t_start),
@@ -718,14 +720,15 @@ class AI4IndustryRAGPipeline:
             llm_ms += think.latency_ms
             reasoning = think.text.strip()
 
-        lead = f"Phân tích:\n{reasoning}\n\n" if reasoning else ""
+        lead = f"{self.P.text('scoring.analysis_title')}\n{reasoning}\n\n" if reasoning else ""
+        answer_prefix = self.P.text("scoring.answer_prefix")
         keys = [k.upper() for k in options.keys()] if options else []
 
         if answer_format == "multi_select" and keys:
             steps = [(f"{lead}{keys[0]}:", [TRUE_LABEL, FALSE_LABEL])] + [
                 (f"\n{k}:", [TRUE_LABEL, FALSE_LABEL]) for k in keys[1:]
             ]
-            step_probs, ms = self.llm.score_choices(messages, steps, images=images)
+            step_probs, ms = self._score("cham_xac_suat_chon_nhieu", messages, steps, images=images)
             llm_ms += ms
             # Câu phủ định ("những phát biểu nào KHÔNG đúng") -> chọn các phương án bị đánh giá Sai
             target = FALSE_LABEL if is_negated else TRUE_LABEL
@@ -750,14 +753,15 @@ class AI4IndustryRAGPipeline:
             }
 
         if answer_format == "true_false" and not keys:
-            step_probs, ms = self.llm.score_choices(
-                messages, [(f"{lead}Đáp án:", ["A", "B"])], images=images
+            step_probs, ms = self._score(
+                "cham_xac_suat_dung_sai", messages, [(f"{lead}{answer_prefix}", ["A", "B"])], images=images
             )
             probs = {TRUE_LABEL: step_probs[0]["A"], FALSE_LABEL: step_probs[0]["B"]}
         else:
             if not keys:
                 keys = ["A", "B", "C", "D"]
-            step_probs, ms = self.llm.score_choices(messages, [(f"{lead}Đáp án:", keys)], images=images)
+            step_probs, ms = self._score("cham_xac_suat", messages, [(f"{lead}{answer_prefix}", keys)],
+                                         images=images)
             probs = step_probs[0]
         llm_ms += ms
         best = max(probs, key=probs.get)
@@ -785,17 +789,18 @@ class AI4IndustryRAGPipeline:
         thinking: str = "fast",
     ) -> RAGAnswer:
         # Kiểm chứng nhị phân bằng Python (nhồi bit / parity) — dùng chung với nhánh sinh JSON
-        bin_hint = _build_binary_verification_hint(question, options)
-        user_prompt = (
-            f"### TÀI LIỆU THAM KHẢO\n{ret.packed_context}{bin_hint}\n\n"
-            f"{self._images_note(images)}"
-            f"### CÂU HỎI\n{question}\n\n"
-            f"### CÁC PHƯƠNG ÁN\n{format_options_block(options)}\n\n"
-            f"### YÊU CẦU ĐẦU RA"
-            f"{self._logprob_format_instruction(answer_format, options, ret.analysis.is_negated)}"
+        P = self.P
+        user_prompt = P.render(
+            "user.logprob",
+            context=ret.packed_context,
+            binary_hint=_build_binary_verification_hint(question, options, P),
+            images_note=self._images_note(images),
+            question=question,
+            options=format_options_block(options, P),
+            format_instruction=self._logprob_format_instruction(answer_format, options, ret.analysis.is_negated),
         )
         dec = self._logprob_decide(
-            system_prompt=SYSTEM_LOGPROB,
+            system_prompt=P.text("system.logprob"),
             user_prompt=user_prompt,
             answer_format=answer_format,
             options=options,
@@ -848,33 +853,24 @@ class AI4IndustryRAGPipeline:
         images: list[bytes] | None = None,
         thinking: str = "fast",
     ) -> RAGAnswer:
-        fmt_inst = self._build_format_instruction(answer_format, options, ret.analysis.is_negated)
-        opt_keys_example = (
-            ", ".join(f'"{k.upper()}": "Đúng/Sai - lý do ngắn"' for k in options.keys())
-            if options
-            else '"Nhận định": "Đúng/Sai - lý do ngắn"'
-        )
-        bin_hint = _build_binary_verification_hint(question, options)
-        user_prompt = (
-            f"### TÀI LIỆU THAM KHẢO\n{ret.packed_context}{bin_hint}\n\n"
-            f"{self._images_note(images)}"
-            f"### CÂU HỎI\n{question}\n\n"
-            f"### CÁC PHƯƠNG ÁN\n{format_options_block(options)}\n\n"
-            f"### YÊU CẦU ĐẦU RA{fmt_inst}\n"
-            "Trả về ĐÚNG cấu trúc JSON sau:\n"
-            "{\n"
-            '  "evidence": "Trích ngắn số liệu/câu then chốt từ tài liệu kèm số trang",\n'
-            f'  "option_analysis": {{{opt_keys_example}}},\n'
-            '  "final_answer": "...",\n'
-            '  "confidence": 0.9\n'
-            "}"
+        P = self.P
+        user_prompt = P.render(
+            "user.analytical",
+            context=ret.packed_context,
+            binary_hint=_build_binary_verification_hint(question, options, P),
+            images_note=self._images_note(images),
+            question=question,
+            options=format_options_block(options, P),
+            format_instruction=self._build_format_instruction(answer_format, options, ret.analysis.is_negated),
+            option_analysis_example=self._option_analysis_example(options, "analytical"),
         )
 
         messages = [
-            {"role": "system", "content": SYSTEM_PATH_A},
+            {"role": "system", "content": P.text("system.path_a")},
             {"role": "user", "content": user_prompt},
         ]
-        llm_resp = self.llm.generate(
+        llm_resp = self._gen(
+            "sinh_json_path_a",
             messages,
             json_mode=True,
             timeout_seconds=(
@@ -952,22 +948,24 @@ class AI4IndustryRAGPipeline:
         images: list[bytes] | None = None,
         thinking: str = "fast",
     ) -> RAGAnswer:
-        formulas_block = format_formulas_block(ret.matched_formulas)
+        P = self.P
+        options_block = format_options_block(options, P)
 
         # Bước B1: Yêu cầu LLM viết mã Python tính toán dựa trên công thức sách
-        code_prompt = (
-            f"### CÔNG THỨC CHUẨN TRONG SÁCH\n{formulas_block}\n\n"
-            f"### TÀI LIỆU THAM KHẢO\n{ret.packed_context}\n\n"
-            f"{self._images_note(images)}"
-            f"### CÂU HỎI TÍNH TOÁN\n{question}\n\n"
-            f"### CÁC PHƯƠNG ÁN (để biết đơn vị cần xuất)\n{format_options_block(options)}\n\n"
-            "Hãy viết đoạn mã Python ngắn nhất có thể (chỉ vài dòng), gán kết quả vào `result` và `print(result)`.\n"
-            'Trả về JSON: {"python_code": "..."}'
+        code_prompt = P.render(
+            "user.calc_code",
+            formulas=format_formulas_block(ret.matched_formulas, P),
+            context=ret.packed_context,
+            images_note=self._images_note(images),
+            question=question,
+            options=options_block,
         )
+        system_code = P.text("system.path_b_code")
 
-        llm_code_resp = self.llm.generate(
+        llm_code_resp = self._gen(
+            "tinh_toan_B1_viet_ma_python",
             [
-                {"role": "system", "content": SYSTEM_PATH_B_CODE},
+                {"role": "system", "content": system_code},
                 {"role": "user", "content": code_prompt},
             ],
             json_mode=True,
@@ -985,13 +983,11 @@ class AI4IndustryRAGPipeline:
         sb_res: SandboxResult = execute_python_sandbox(py_code, timeout_seconds=self.python_timeout)
 
         if not sb_res.ok and (time.perf_counter() - t_start) < 25.0:
-            repair_prompt = (
-                f"Mã trước lỗi: {sb_res.error}\nMã cũ:\n```python\n{py_code}\n```\n"
-                'Sửa thật ngắn, không dùng `import`, gán `result`. Trả JSON: {"python_code": "..."}'
-            )
-            repair_resp = self.llm.generate(
+            repair_prompt = P.render("user.calc_repair", error=str(sb_res.error), code=py_code)
+            repair_resp = self._gen(
+                "tinh_toan_B2_sua_ma_loi",
                 [
-                    {"role": "system", "content": SYSTEM_PATH_B_CODE},
+                    {"role": "system", "content": system_code},
                     {"role": "user", "content": code_prompt},
                     {"role": "assistant", "content": llm_code_resp.text},
                     {"role": "user", "content": repair_prompt},
@@ -1008,32 +1004,30 @@ class AI4IndustryRAGPipeline:
 
         py_ms = (time.perf_counter() - t_py) * 1000.0
         py_summary = (
-            f"THÀNH CÔNG | result = {sb_res.result!r} | stdout = {sb_res.stdout}"
+            P.render("blocks.sandbox_ok", result=repr(sb_res.result), stdout=str(sb_res.stdout))
             if sb_res.ok
-            else f"KHÔNG CHẠY ĐƯỢC SANDBOX ({sb_res.error}) — hãy tính cẩn thận theo công thức trong tài liệu."
+            else P.render("blocks.sandbox_fail", error=str(sb_res.error))
         )
 
         # Bước B3 (logprob): chấm xác suất đáp án, có kèm tài liệu tham khảo + kết quả Python
         logprob_warn: str | None = None
         if self.use_logprob:
             try:
-                lp_prompt = (
-                    f"### TÀI LIỆU THAM KHẢO\n{ret.packed_context}\n\n"
-                    f"{self._images_note(images)}"
-                    f"### CÂU HỎI\n{question}\n\n"
-                    f"### CÁC PHƯƠNG ÁN\n{format_options_block(options)}\n\n"
-                    f"### KẾT QUẢ TÍNH TOÁN TỪ PYTHON SANDBOX\n"
-                    f"- Công thức dùng: {code_obj.get('formula_used', '')}\n"
-                    f"- Mã Python:\n```python\n{sb_res.code}\n```\n"
-                    f"- Kết quả thực thi: {py_summary}\n"
-                    "Đối chiếu kết quả Python với các phương án (lưu ý làm tròn và đơn vị). "
-                    "Nếu đề nhắc tới một Bảng cụ thể trong sách có giới hạn thực tế khác phép tính lý thuyết, "
-                    "ưu tiên số liệu trong Bảng.\n\n"
-                    f"### YÊU CẦU ĐẦU RA"
-                    f"{self._logprob_format_instruction(answer_format, options, ret.analysis.is_negated)}"
+                lp_prompt = P.render(
+                    "user.calc_logprob",
+                    context=ret.packed_context,
+                    images_note=self._images_note(images),
+                    question=question,
+                    options=options_block,
+                    formula_used=str(code_obj.get("formula_used", "")),
+                    code=str(sb_res.code),
+                    python_result=py_summary,
+                    format_instruction=self._logprob_format_instruction(
+                        answer_format, options, ret.analysis.is_negated
+                    ),
                 )
                 dec = self._logprob_decide(
-                    system_prompt=SYSTEM_LOGPROB,
+                    system_prompt=P.text("system.logprob"),
                     user_prompt=lp_prompt,
                     answer_format=answer_format,
                     options=options,
@@ -1071,33 +1065,22 @@ class AI4IndustryRAGPipeline:
                 logprob_warn = f"logprob_failed:{type(exc).__name__}"
 
         # Bước B3: Đối chiếu kết quả Python chính xác với các phương án A/B/C/D
-        fmt_inst = self._build_format_instruction(answer_format, options, ret.analysis.is_negated)
-        opt_keys_example = (
-            ", ".join(f'"{k.upper()}": "Khớp/Không khớp với kết quả"' for k in options.keys())
-            if options
-            else '"Nhận định": "Đúng/Sai"'
-        )
-        verdict_prompt = (
-            f"### CÂU HỎI\n{question}\n\n"
-            f"### CÁC PHƯƠNG ÁN\n{format_options_block(options)}\n\n"
-            f"### KẾT QUẢ TÍNH TOÁN TỪ PYTHON SANDBOX\n"
-            f"- Công thức dùng: {code_obj.get('formula_used', '')}\n"
-            f"- Tham số: {code_obj.get('parameters', '')}\n"
-            f"- Mã Python:\n```python\n{sb_res.code}\n```\n"
-            f"- Kết quả thực thi: {py_summary}\n\n"
-            f"### YÊU CẦU ĐẦU RA{fmt_inst}\n"
-            "Trả về ĐÚNG JSON:\n"
-            "{\n"
-            '  "evidence": "Công thức, phép tính và kết quả Python",\n'
-            f'  "option_analysis": {{{opt_keys_example}}},\n'
-            '  "final_answer": "...",\n'
-            '  "confidence": 0.95\n'
-            "}"
+        verdict_prompt = P.render(
+            "user.calc_verdict",
+            question=question,
+            options=options_block,
+            formula_used=str(code_obj.get("formula_used", "")),
+            parameters=str(code_obj.get("parameters", "")),
+            code=str(sb_res.code),
+            python_result=py_summary,
+            format_instruction=self._build_format_instruction(answer_format, options, ret.analysis.is_negated),
+            option_analysis_example=self._option_analysis_example(options, "verdict"),
         )
 
-        verdict_resp = self.llm.generate(
+        verdict_resp = self._gen(
+            "tinh_toan_B3_doi_chieu_json",
             [
-                {"role": "system", "content": SYSTEM_PATH_B_VERDICT},
+                {"role": "system", "content": P.text("system.path_b_verdict")},
                 {"role": "user", "content": verdict_prompt},
             ],
             json_mode=True,

@@ -69,6 +69,7 @@ Hệ thống hỏi đáp trắc nghiệm và tính toán kỹ thuật **100% Off
 ```text
 .
 ├── configs/
+│   ├── prompts.yaml                  # TOÀN BỘ prompt gửi cho LLM (sửa prompt ở đây, không sửa code)
 │   ├── rag.yaml                      # Chạy local máy 8GB VRAM (Ollama qwen2.5:3b)
 │   ├── rag_docker_qwen35.yaml        # Production chuẩn BTC (Qwen/Qwen3.5-4B Auto-VRAM)
 │   └── rag_kaggle_qwen35.yaml        # Chạy benchmark trên GPU Kaggle
@@ -85,6 +86,7 @@ Hệ thống hỏi đáp trắc nghiệm và tính toán kỹ thuật **100% Off
 │   └── kernel-metadata.json
 ├── scripts/
 │   ├── ask.py                        # CLI hỏi đáp 1 câu
+│   ├── check_prompts.py              # Kiểm tra / xem trước configs/prompts.yaml (không cần GPU)
 │   ├── test_rag_e2e.py               # Chạy benchmark 12 câu hoặc --benchmark 40 câu
 │   ├── build_benchmark_40q.py        # Tạo & kiểm chứng số học bộ 40 câu
 │   ├── benchmark_ab_models.py        # Chấm đối kháng A/B 2 model cùng Retrieval
@@ -95,13 +97,22 @@ Hệ thống hỏi đáp trắc nghiệm và tính toán kỹ thuật **100% Off
 │   ├── chunking/{build_chunks.py, build_structured_kb.py}
 │   ├── retrieval/{tokenizer.py, build_index.py, retriever.py}
 │   ├── tools/python_sandbox.py       # AST-Safe Python Sandbox (timeout 2s, chặn import/IO/dunder)
-│   ├── reasoning/{llm_client.py, rag_pipeline.py}
+│   ├── reasoning/{llm_client.py, rag_pipeline.py, prompts.py}  # prompts.py: nạp/kiểm tra prompt + ghi debug
 │   └── app/{server.py, static/index.html}  # FastAPI + Web UI 100% offline (Port 9005)
 ├── Dockerfile
 ├── docker-compose.yml                # File triển khai nộp BTC (Port 9005)
 ├── docker-compose.local-ollama.yml   # Override test Docker local với Ollama 8GB VRAM
 └── pyproject.toml
 ```
+
+### Sửa & debug prompt
+
+- Mọi prompt nằm trong [`configs/prompts.yaml`](configs/prompts.yaml) (biến dạng `${question}`; đầu file có sơ đồ prompt nào dùng ở nhánh nào).
+- Sau khi sửa: `python scripts/check_prompts.py` (báo lỗi nếu sai tên biến / thiếu mục), `--show user.logprob` để xem prompt đã điền dữ liệu mẫu.
+- Xem prompt THẬT của từng câu hỏi: chạy server với `RAG_DEBUG_PROMPTS=1` → mỗi câu một thư mục trong `logs/prompts/`
+  (`00_cau_hoi.md`, từng bước gọi LLM `01_...md` gồm system/user/phần viết sẵn/kết quả/xác suất, `99_ket_qua.json`).
+- `RAG_PROMPTS_HOT_RELOAD=1`: sửa `prompts.yaml` là câu hỏi kế tiếp dùng prompt mới, không phải nạp lại model
+  (file sửa hỏng thì server giữ prompt cũ và in lỗi).
 
 ---
 
