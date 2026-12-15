@@ -6,8 +6,8 @@ Image v3 gồm: chọn đáp án bằng xác suất, nhập đề 1 ô text + �
 
 ## 1. Lấy code
 ```bash
-git fetch origin
-git checkout feat/logprob-answer      # hoặc main sau khi đã merge Pull Request
+git checkout main
+git pull origin main
 ```
 
 ## 2. Build
