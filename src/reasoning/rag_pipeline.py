@@ -28,7 +28,7 @@ from typing import Any
 
 import yaml
 
-from src.reasoning.llm_client import LLMClient
+from src.reasoning.llm_client import IMAGE_SLOT, LLMClient
 from src.retrieval.retriever import HybridRetriever, RetrievalResult
 from src.tools.python_sandbox import SandboxResult, execute_python_sandbox
 
@@ -74,6 +74,38 @@ QUY TẮC:
 2. Nếu câu hỏi nhắc trực tiếp một Bảng cụ thể trong sách (vd: Bảng 2.6) có giới hạn chuẩn thực tế nhỏ hơn phép chia lý thuyết (vd tối đa 32 trạm/đoạn), ưu tiên đúng số liệu trong Bảng của sách.
 3. Trả lời cực kỳ ngắn gọn (mỗi phương án <= 8 từ) và chỉ xuất DUY NHẤT một đối tượng JSON hợp lệ, KHÔNG kèm chữ thừa."""
 
+# Prompt cho chế độ chọn đáp án bằng xác suất token (answer_mode: logprob)
+SYSTEM_LOGPROB = """Bạn là chuyên gia kỹ thuật về Mạng Truyền Thông Công Nghiệp (giáo trình GS. Hoàng Minh Sơn).
+Nhiệm vụ: Trả lời câu hỏi trắc nghiệm CHỈ DỰA TRÊN tài liệu tham khảo được cung cấp.
+
+QUY TẮC:
+1. KHÔNG dùng kiến thức ngoài tài liệu.
+2. Nếu tài liệu có mục `[Lưu ý đính chính kỹ thuật]`: ưu tiên số liệu CHÍNH VĂN sách giáo khoa; chỉ dùng số liệu đính chính khi số liệu chính văn không có trong các phương án.
+3. CÂU HỎI PHỦ ĐỊNH ("KHÔNG đúng", "SAI", "NGOẠI TRỪ", "KHÔNG phải"): đáp án là phương án SAI theo sách.
+4. Trả lời đúng định dạng được yêu cầu, không giải thích thêm."""
+
+TRUE_LABEL = "Đúng"
+FALSE_LABEL = "Sai"
+
+# Chế độ suy luận (nút trên UI / trường "thinking" trong API)
+THINK_MODES = ("fast", "auto", "think", "deep")
+
+
+def normalize_think_mode(value: Any) -> str:
+    """
+    fast  : chấm xác suất ngay (nhanh nhất)
+    auto  : chấm nhanh trước; chỉ khi độ tin cậy thấp mới phân tích lại (think)
+    think : phân tích ngắn từng phương án (~150-300 token) rồi chấm
+    deep  : suy nghĩ sâu bằng <think> của model (chậm, ngân sách thinking_max_tokens)
+    bool cũ: True -> think, False -> fast.
+    """
+    if isinstance(value, bool):
+        return "think" if value else "fast"
+    v = str(value or "fast").strip().lower()
+    aliases = {"true": "think", "1": "think", "on": "think", "false": "fast", "0": "fast", "off": "fast", "": "fast"}
+    v = aliases.get(v, v)
+    return v if v in THINK_MODES else "fast"
+
 
 # ==============================================================================
 # DATA STRUCTURES
@@ -96,6 +128,14 @@ class RAGAnswer:
     timings_ms: dict[str, float] = field(default_factory=dict)
     raw_llm_output: str = ""
     parse_warning: str | None = None
+    answer_mode: str = "generate"
+    option_probs: dict[str, Any] = field(default_factory=dict)
+    images_received: int = 0
+    images_used: int = 0          # số ảnh thực sự đưa vào model
+    thinking: bool = False        # câu này có thực sự chạy bước suy nghĩ/phân tích không
+    thinking_text: str = ""       # nội dung suy nghĩ của model (để hiển thị trên UI)
+    think_mode: str = "fast"      # chế độ được yêu cầu: fast | auto | think | deep
+    think_escalated: bool = False # chế độ auto: có phải phân tích lại vì độ tin cậy thấp không
 
 
 # ==============================================================================
@@ -381,50 +421,161 @@ class AI4IndustryRAGPipeline:
         self.enable_sandbox = bool(self.reasoning_cfg.get("enable_python_sandbox", True))
         self.python_timeout = float(self.reasoning_cfg.get("python_timeout_seconds", 2.0))
         self.hard_watchdog = float(self.reasoning_cfg.get("hard_watchdog_seconds", 75.0))
+        # "logprob": chọn đáp án bằng xác suất token A/B/C/D (1 lượt forward, không sinh text)
+        # "generate": sinh JSON rồi parse như cũ. logprob chỉ chạy được với backend hf_local.
+        self.answer_mode = str(self.reasoning_cfg.get("answer_mode", "generate")).lower()
+        # Số token cho đoạn phân tích ngắn trước khi chấm xác suất (0 = chấm thẳng, nhanh nhất)
+        self.logprob_reasoning_tokens = int(self.reasoning_cfg.get("logprob_reasoning_tokens", 0))
+        # Chế độ suy nghĩ kỹ (nút Thinking trên UI): ngân sách token / thời gian cho phần suy nghĩ
+        self.thinking_max_tokens = int(self.reasoning_cfg.get("thinking_max_tokens", 1024))
+        self.thinking_timeout = float(self.reasoning_cfg.get("thinking_timeout_seconds", 90.0))
+        # Chế độ "think": phân tích ngắn có định hướng (không dùng <think>) — nhanh hơn ~3-6 lần
+        self.analysis_max_tokens = int(self.reasoning_cfg.get("analysis_max_tokens", 320))
+        # Chế độ "auto": độ tin cậy dưới ngưỡng này thì phân tích lại
+        self.auto_think_threshold = float(self.reasoning_cfg.get("auto_think_threshold", 0.6))
+        # Chọn nhiều: độ tin cậy = trung bình max(P, 1-P) từng phương án (0.5 = hoàn toàn không chắc)
+        self.auto_think_threshold_multi = float(self.reasoning_cfg.get("auto_think_threshold_multi", 0.8))
+
+    @property
+    def use_logprob(self) -> bool:
+        # getattr: một số script dựng pipeline bằng object.__new__ (không qua __init__)
+        return getattr(self, "answer_mode", "generate") == "logprob" and self.llm.supports_logprob
 
     def answer(
         self,
         question: str,
         options: dict[str, str] | None = None,
         answer_format: str | None = None,
+        images: list[bytes] | None = None,
+        thinking: bool | str = False,
     ) -> RAGAnswer:
+        """
+        images: ảnh PNG đã chuẩn hóa đi kèm câu hỏi (từ ô tải ảnh hoặc trích từ PDF).
+                Nếu LLM là model đa phương thức (Qwen3.5 hf_local) thì ảnh được đưa thẳng vào model
+                cùng câu hỏi; nếu không, câu trả lời chỉ dựa trên text và có cảnh báo.
+        thinking: chế độ suy luận fast | auto | think | deep (xem normalize_think_mode); bool cũ vẫn nhận.
+        """
         t_start = time.perf_counter()
+        mode = normalize_think_mode(thinking)
 
-        # Bước 1: 5-Stage Hybrid Retrieval + Rerank + Context Packing
+        # Bước 1: 5-Stage Hybrid Retrieval + Rerank + Context Packing (tìm theo text câu hỏi)
         ret: RetrievalResult = self.retriever.retrieve(question, options)
         effective_format = answer_format or ret.analysis.answer_format
         retrieved_pages = sorted(
             {p for ctx in ret.selected_contexts for p in ctx.get("book_pages", [])}
         )
 
-        # Bước 2: Phân nhánh suy luận (Path B cho tính toán, Path A cho tra cứu/so sánh/Đ-S)
-        use_path_b = (
-            self.enable_sandbox
-            and ret.analysis.reasoning_mode == "CALCULATION"
-        )
+        warnings: list[str] = []
+        llm_images: list[bytes] | None = None
+        if images:
+            if getattr(self.llm, "supports_vision", False):
+                llm_images = list(images)
+            else:
+                warnings.append(f"images_not_used:{len(images)}(model_khong_ho_tro_anh)")
 
-        if use_path_b:
-            ans = self._run_path_b_calculation(
-                question=question,
-                options=options,
-                answer_format=effective_format,
-                ret=ret,
-                retrieved_pages=retrieved_pages,
-                t_start=t_start,
-            )
-        else:
-            ans = self._run_path_a_analytical(
-                question=question,
-                options=options,
-                answer_format=effective_format,
-                ret=ret,
-                retrieved_pages=retrieved_pages,
-                t_start=t_start,
-            )
+        call = dict(
+            question=question,
+            options=options,
+            answer_format=effective_format,
+            ret=ret,
+            retrieved_pages=retrieved_pages,
+            t_start=t_start,
+        )
+        first_mode = "fast" if mode == "auto" else mode
+
+        def run(m: str) -> RAGAnswer:
+            nonlocal llm_images
+            try:
+                return self._dispatch(images=llm_images, thinking=m, **call)
+            except Exception as exc:
+                if not llm_images:
+                    raise
+                # An toàn thi đấu: lỗi khi xử lý ảnh -> trả lời lại chỉ bằng text
+                warnings.append(f"vision_failed:{type(exc).__name__}")
+                llm_images = None
+                return self._dispatch(images=None, thinking=m, **call)
+
+        ans = run(first_mode)
+        escalated = False
+        # Chế độ auto: chỉ phân tích lại khi chấm nhanh chưa đủ chắc chắn
+        threshold = (
+            getattr(self, "auto_think_threshold_multi", 0.8)
+            if effective_format == "multi_select"
+            else getattr(self, "auto_think_threshold", 0.6)
+        )
+        if mode == "auto" and ans.answer_mode == "logprob" and ans.confidence < threshold:
+            fast_ms = ans.timings_ms.get("llm_ms", 0.0)
+            fast_conf, fast_final = ans.confidence, ans.final_answer
+            ans = run("think")
+            escalated = True
+            ans.timings_ms["llm_ms"] = round(ans.timings_ms.get("llm_ms", 0.0) + fast_ms, 1)
+            ans.timings_ms["auto_fast_llm_ms"] = round(fast_ms, 1)
+            note = f"Tự động: chấm nhanh chọn {fast_final} (tin cậy {fast_conf:.2f} < ngưỡng) -> phân tích lại."
+            ans.evidence = f"{note}\n{ans.evidence}"
+
+        if images:
+            ans.images_received = len(images)
+            ans.images_used = len(llm_images) if llm_images else 0
+        ans.think_mode = mode
+        ans.think_escalated = escalated
+        ans.thinking = bool(ans.thinking_text) or (mode in ("think", "deep")) or escalated
+        if warnings:
+            w = ";".join(warnings)
+            ans.parse_warning = f"{ans.parse_warning};{w}" if ans.parse_warning else w
 
         total_ms = (time.perf_counter() - t_start) * 1000.0
         ans.timings_ms["total_e2e_ms"] = round(total_ms, 1)
         return ans
+
+    def _dispatch(self, *, images: list[bytes] | None, **call: Any) -> RAGAnswer:
+        """Phân nhánh suy luận: Path B cho tính toán, Path A (logprob / sinh JSON) cho phần còn lại."""
+        ret: RetrievalResult = call["ret"]
+        if self.enable_sandbox and ret.analysis.reasoning_mode == "CALCULATION":
+            return self._run_path_b_calculation(images=images, **call)
+        if self.use_logprob:
+            try:
+                return self._run_path_a_logprob(images=images, **call)
+            except Exception as exc:  # lỗi chấm xác suất -> quay về sinh JSON
+                ans = self._run_path_a_analytical(images=images, **call)
+                warn = f"logprob_failed:{type(exc).__name__}"
+                ans.parse_warning = f"{warn};{ans.parse_warning}" if ans.parse_warning else warn
+                return ans
+        return self._run_path_a_analytical(images=images, **call)
+
+    @staticmethod
+    def _analysis_steer(answer_format: str, options: dict[str, str] | None, *, deep: bool) -> str:
+        """Câu mở đầu viết sẵn cho phần phân tích: đi thẳng vào xét từng phương án theo tài liệu."""
+        keys = [k.upper() for k in options.keys()] if options else []
+        if answer_format == "true_false" and not keys:
+            head = "Đối chiếu nhận định với tài liệu tham khảo (ngắn gọn):\n-"
+        elif keys:
+            head = (
+                "Xét lần lượt từng phương án, đối chiếu với tài liệu tham khảo "
+                "(mỗi phương án 1-2 câu, ghi rõ Đúng/Sai theo sách):\n"
+                f"- {keys[0]}:"
+            )
+        else:
+            head = "Phân tích ngắn theo tài liệu tham khảo:\n-"
+        return head if deep else head.replace("Xét lần lượt", "Phân tích ngắn")
+
+    @staticmethod
+    def _analysis_stop_regex(options: dict[str, str] | None) -> str:
+        """Dừng phân tích ngay khi đã viết xong dòng của phương án cuối (hoặc gặp dòng trống)."""
+        keys = [k.upper() for k in options.keys()] if options else []
+        if keys:
+            last = re.escape(keys[-1])
+            return rf"\n\s*[-*]?\s*\**{last}\**\s*[:.)][^\n]{{3,}}\n"
+        return r"\n-[^\n]{3,}\n\s*\n"
+
+    @staticmethod
+    def _images_note(images: list[bytes] | None) -> str:
+        if not images:
+            return ""
+        return (
+            f"### HÌNH ẢNH ĐI KÈM CÂU HỎI ({len(images)} ảnh)\n{IMAGE_SLOT}\n"
+            "Quan sát kỹ hình (sơ đồ, bảng, ký hiệu, số liệu). Thông tin trong hình là dữ kiện của đề bài; "
+            "kết hợp với tài liệu tham khảo để trả lời.\n\n"
+        )
 
     def _remaining_seconds(self, t_start: float) -> float:
         return max(5.0, self.hard_watchdog - (time.perf_counter() - t_start))
@@ -452,6 +603,239 @@ class AI4IndustryRAGPipeline:
             'Trường "final_answer" chỉ ghi 1 chữ cái in hoa (ví dụ: "B").'
         )
 
+    # --------------------------------------------------------------------------
+    # CHỌN ĐÁP ÁN BẰNG XÁC SUẤT TOKEN (answer_mode: logprob)
+    # --------------------------------------------------------------------------
+    def _logprob_format_instruction(
+        self, answer_format: str, options: dict[str, str] | None, is_negated: bool
+    ) -> str:
+        neg_warn = (
+            "\n⚠️ Đề hỏi phương án KHÔNG ĐÚNG / SAI / NGOẠI TRỪ: hãy chọn phương án SAI theo sách."
+            if is_negated
+            else ""
+        )
+        if answer_format == "multi_select" and options:
+            keys = list(options.keys())
+            lines = "\n".join(f"{k.upper()}: {TRUE_LABEL}/{FALSE_LABEL}" for k in keys)
+            return (
+                "\nĐịnh dạng: CHỌN NHIỀU ĐÁP ÁN. Đánh giá TỪNG phương án là "
+                f"{TRUE_LABEL} hay {FALSE_LABEL} theo sách, mỗi dòng một phương án:\n{lines}"
+            )
+        if answer_format == "true_false" and not options:
+            # Chấm bằng chữ cái A/B: token "Đúng"/"Sai" lệch xác suất rõ rệt ở model nhỏ, token chữ cái thì không
+            return (
+                f"{neg_warn}\nĐịnh dạng: Nhận định ĐÚNG/SAI theo sách. Các lựa chọn:\n"
+                f"A. {TRUE_LABEL} (nhận định khớp với tài liệu)\n"
+                f"B. {FALSE_LABEL} (nhận định mâu thuẫn với tài liệu)\n"
+                "Trả lời đúng 1 dòng dạng: Đáp án: <chữ cái>"
+            )
+        keys_str = "/".join(k.upper() for k in (options.keys() if options else ["A", "B", "C", "D"]))
+        return f"{neg_warn}\nĐịnh dạng: CHỌN 1 ĐÁP ÁN ({keys_str}). Trả lời đúng 1 dòng dạng: Đáp án: <chữ cái>"
+
+    def _logprob_decide(
+        self,
+        *,
+        system_prompt: str,
+        user_prompt: str,
+        answer_format: str,
+        options: dict[str, str] | None,
+        is_negated: bool,
+        t_start: float,
+        images: list[bytes] | None = None,
+        thinking: str = "fast",
+    ) -> dict[str, Any]:
+        """
+        Chọn đáp án bằng xác suất token. Trả về dict gồm final_answer, option_probs,
+        option_analysis, confidence, llm_ms, reasoning, thinking_text.
+
+        thinking="think": phân tích ngắn TỪNG PHƯƠNG ÁN ở chế độ thường, có câu mở đầu viết sẵn
+            (lái model đi thẳng vào đối chiếu tài liệu), tối đa analysis_max_tokens.
+        thinking="deep": suy nghĩ bằng <think> của model, cũng có câu mở đầu tiếng Việt viết sẵn,
+            tối đa thinking_max_tokens / thinking_timeout. Hết ngân sách giữa chừng vẫn chấm được.
+        Phần phân tích/suy nghĩ được đặt trước câu trả lời rồi mới chấm xác suất.
+        """
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
+        llm_ms = 0.0
+
+        # Tùy chọn: sinh 1 đoạn phân tích rất ngắn trước khi chấm (đổi tốc độ lấy độ chính xác)
+        reasoning = ""
+        thinking_text = ""
+        think_stats: dict[str, float] = {}
+        if thinking in ("think", "deep"):
+            steer = self._analysis_steer(answer_format, options, deep=thinking == "deep")
+            if thinking == "deep":
+                think = self.llm.generate(
+                    messages,
+                    max_new_tokens=getattr(self, "thinking_max_tokens", 1024),
+                    timeout_seconds=getattr(self, "thinking_timeout", 90.0),
+                    images=images,
+                    enable_thinking=True,
+                    assistant_prefix=steer,
+                )
+                thinking_text = (think.thinking or "").strip()
+                parts = [thinking_text] if thinking_text else []
+                if think.text.strip():
+                    parts.append(f"Kết luận sơ bộ: {think.text.strip()}")
+                reasoning = "\n\n".join(parts)
+            else:
+                think = self.llm.generate(
+                    messages,
+                    max_new_tokens=getattr(self, "analysis_max_tokens", 320),
+                    timeout_seconds=getattr(self, "thinking_timeout", 90.0),
+                    images=images,
+                    enable_thinking=False,
+                    assistant_prefix=steer,
+                    stop_regex=self._analysis_stop_regex(options),
+                )
+                reasoning = think.text.strip()
+                thinking_text = reasoning
+            llm_ms += think.latency_ms
+            toks = float(think.completion_tokens or 0)
+            think_stats = {
+                "thinking_ms": round(think.latency_ms, 1),
+                "thinking_tokens": toks,
+                "thinking_tok_per_s": round(toks / max(think.latency_ms / 1000.0, 1e-6), 1),
+            }
+        elif self.logprob_reasoning_tokens > 0:
+            think_msgs = [
+                {"role": "system", "content": system_prompt},
+                {
+                    "role": "user",
+                    "content": user_prompt
+                    + "\n\nTrước tiên, phân tích thật ngắn từng phương án dựa trên tài liệu "
+                    "(mỗi phương án <= 12 từ). CHƯA ghi đáp án cuối cùng.",
+                },
+            ]
+            think = self.llm.generate(
+                think_msgs,
+                max_new_tokens=self.logprob_reasoning_tokens,
+                timeout_seconds=self._remaining_seconds(t_start),
+                images=images,
+            )
+            llm_ms += think.latency_ms
+            reasoning = think.text.strip()
+
+        lead = f"Phân tích:\n{reasoning}\n\n" if reasoning else ""
+        keys = [k.upper() for k in options.keys()] if options else []
+
+        if answer_format == "multi_select" and keys:
+            steps = [(f"{lead}{keys[0]}:", [TRUE_LABEL, FALSE_LABEL])] + [
+                (f"\n{k}:", [TRUE_LABEL, FALSE_LABEL]) for k in keys[1:]
+            ]
+            step_probs, ms = self.llm.score_choices(messages, steps, images=images)
+            llm_ms += ms
+            # Câu phủ định ("những phát biểu nào KHÔNG đúng") -> chọn các phương án bị đánh giá Sai
+            target = FALSE_LABEL if is_negated else TRUE_LABEL
+            per_opt = {k: sp[target] for k, sp in zip(keys, step_probs)}
+            chosen = sorted(k for k, p in per_opt.items() if p >= 0.5)
+            if not chosen:
+                chosen = [max(per_opt, key=per_opt.get)]
+            # Độ tin cậy = xác suất trung bình của quyết định (chọn/không chọn) trên mọi phương án
+            conf = sum(max(p, 1.0 - p) for p in per_opt.values()) / len(per_opt)
+            return {
+                "final_answer": chosen,
+                "option_probs": {k: round(p, 4) for k, p in per_opt.items()},
+                "option_analysis": {
+                    k: f"{TRUE_LABEL if sp[TRUE_LABEL] >= 0.5 else FALSE_LABEL} (P_{TRUE_LABEL}={sp[TRUE_LABEL]:.2f})"
+                    for k, sp in zip(keys, step_probs)
+                },
+                "confidence": conf,
+                "llm_ms": llm_ms,
+                "reasoning": reasoning,
+                "thinking_text": thinking_text,
+                "think_stats": think_stats,
+            }
+
+        if answer_format == "true_false" and not keys:
+            step_probs, ms = self.llm.score_choices(
+                messages, [(f"{lead}Đáp án:", ["A", "B"])], images=images
+            )
+            probs = {TRUE_LABEL: step_probs[0]["A"], FALSE_LABEL: step_probs[0]["B"]}
+        else:
+            if not keys:
+                keys = ["A", "B", "C", "D"]
+            step_probs, ms = self.llm.score_choices(messages, [(f"{lead}Đáp án:", keys)], images=images)
+            probs = step_probs[0]
+        llm_ms += ms
+        best = max(probs, key=probs.get)
+        return {
+            "final_answer": best,
+            "option_probs": probs,
+            "option_analysis": {k: f"P={p:.2f}" for k, p in probs.items()},
+            "confidence": probs[best],
+            "llm_ms": llm_ms,
+            "reasoning": reasoning,
+            "thinking_text": thinking_text,
+            "think_stats": think_stats,
+        }
+
+    def _run_path_a_logprob(
+        self,
+        *,
+        question: str,
+        options: dict[str, str] | None,
+        answer_format: str,
+        ret: RetrievalResult,
+        retrieved_pages: list[int],
+        t_start: float,
+        images: list[bytes] | None = None,
+        thinking: str = "fast",
+    ) -> RAGAnswer:
+        # Kiểm chứng nhị phân bằng Python (nhồi bit / parity) — dùng chung với nhánh sinh JSON
+        bin_hint = _build_binary_verification_hint(question, options)
+        user_prompt = (
+            f"### TÀI LIỆU THAM KHẢO\n{ret.packed_context}{bin_hint}\n\n"
+            f"{self._images_note(images)}"
+            f"### CÂU HỎI\n{question}\n\n"
+            f"### CÁC PHƯƠNG ÁN\n{format_options_block(options)}\n\n"
+            f"### YÊU CẦU ĐẦU RA"
+            f"{self._logprob_format_instruction(answer_format, options, ret.analysis.is_negated)}"
+        )
+        dec = self._logprob_decide(
+            system_prompt=SYSTEM_LOGPROB,
+            user_prompt=user_prompt,
+            answer_format=answer_format,
+            options=options,
+            is_negated=ret.analysis.is_negated,
+            t_start=t_start,
+            images=images,
+            thinking=thinking,
+        )
+        timings = dict(ret.timings_ms)
+        timings["llm_ms"] = round(dec["llm_ms"], 1)
+        timings["python_sandbox_ms"] = 0.0
+        timings.update(dec.get("think_stats") or {})
+        top_ctx = ret.selected_contexts[0] if ret.selected_contexts else None
+        evidence = (
+            f"Chọn theo xác suất token; tài liệu xếp hạng cao nhất: {top_ctx['section_path']} "
+            f"(trang {top_ctx['book_pages']})"
+            if top_ctx
+            else "Chọn theo xác suất token"
+        )
+        if dec["reasoning"]:
+            evidence = f"{dec['reasoning']}\n\n{evidence}"
+        return RAGAnswer(
+            question=question,
+            options=options,
+            final_answer=dec["final_answer"],
+            answer_format=answer_format,
+            reasoning_mode=ret.analysis.reasoning_mode,
+            is_negated=ret.analysis.is_negated,
+            confidence=round(float(dec["confidence"]), 3),
+            evidence=evidence,
+            option_analysis=dec["option_analysis"],
+            retrieved_pages=retrieved_pages,
+            top_children=ret.top_children,
+            timings_ms=timings,
+            raw_llm_output=dec["reasoning"],
+            answer_mode="logprob",
+            option_probs=dec["option_probs"],
+            thinking_text=dec.get("thinking_text", ""),
+        )
+
     def _run_path_a_analytical(
         self,
         *,
@@ -461,6 +845,8 @@ class AI4IndustryRAGPipeline:
         ret: RetrievalResult,
         retrieved_pages: list[int],
         t_start: float,
+        images: list[bytes] | None = None,
+        thinking: str = "fast",
     ) -> RAGAnswer:
         fmt_inst = self._build_format_instruction(answer_format, options, ret.analysis.is_negated)
         opt_keys_example = (
@@ -471,6 +857,7 @@ class AI4IndustryRAGPipeline:
         bin_hint = _build_binary_verification_hint(question, options)
         user_prompt = (
             f"### TÀI LIỆU THAM KHẢO\n{ret.packed_context}{bin_hint}\n\n"
+            f"{self._images_note(images)}"
             f"### CÂU HỎI\n{question}\n\n"
             f"### CÁC PHƯƠNG ÁN\n{format_options_block(options)}\n\n"
             f"### YÊU CẦU ĐẦU RA{fmt_inst}\n"
@@ -490,7 +877,18 @@ class AI4IndustryRAGPipeline:
         llm_resp = self.llm.generate(
             messages,
             json_mode=True,
-            timeout_seconds=self._remaining_seconds(t_start),
+            timeout_seconds=(
+                max(self._remaining_seconds(t_start), getattr(self, "thinking_timeout", 90.0))
+                if thinking == "deep"
+                else self._remaining_seconds(t_start)
+            ),
+            max_new_tokens=(
+                getattr(self, "thinking_max_tokens", 1024) + self.llm.max_new_tokens
+                if thinking == "deep"
+                else None
+            ),
+            images=images,
+            enable_thinking=True if thinking == "deep" else None,
         )
 
         parsed = extract_json_object(llm_resp.text)
@@ -539,6 +937,7 @@ class AI4IndustryRAGPipeline:
             timings_ms=timings,
             raw_llm_output=llm_resp.text,
             parse_warning=parse_warn,
+            thinking_text=llm_resp.thinking,
         )
 
     def _run_path_b_calculation(
@@ -550,6 +949,8 @@ class AI4IndustryRAGPipeline:
         ret: RetrievalResult,
         retrieved_pages: list[int],
         t_start: float,
+        images: list[bytes] | None = None,
+        thinking: str = "fast",
     ) -> RAGAnswer:
         formulas_block = format_formulas_block(ret.matched_formulas)
 
@@ -557,6 +958,7 @@ class AI4IndustryRAGPipeline:
         code_prompt = (
             f"### CÔNG THỨC CHUẨN TRONG SÁCH\n{formulas_block}\n\n"
             f"### TÀI LIỆU THAM KHẢO\n{ret.packed_context}\n\n"
+            f"{self._images_note(images)}"
             f"### CÂU HỎI TÍNH TOÁN\n{question}\n\n"
             f"### CÁC PHƯƠNG ÁN (để biết đơn vị cần xuất)\n{format_options_block(options)}\n\n"
             "Hãy viết đoạn mã Python ngắn nhất có thể (chỉ vài dòng), gán kết quả vào `result` và `print(result)`.\n"
@@ -571,6 +973,7 @@ class AI4IndustryRAGPipeline:
             json_mode=True,
             max_new_tokens=220,
             timeout_seconds=self._remaining_seconds(t_start),
+            images=images,
         )
         llm_total_ms = llm_code_resp.latency_ms
 
@@ -610,6 +1013,63 @@ class AI4IndustryRAGPipeline:
             else f"KHÔNG CHẠY ĐƯỢC SANDBOX ({sb_res.error}) — hãy tính cẩn thận theo công thức trong tài liệu."
         )
 
+        # Bước B3 (logprob): chấm xác suất đáp án, có kèm tài liệu tham khảo + kết quả Python
+        logprob_warn: str | None = None
+        if self.use_logprob:
+            try:
+                lp_prompt = (
+                    f"### TÀI LIỆU THAM KHẢO\n{ret.packed_context}\n\n"
+                    f"{self._images_note(images)}"
+                    f"### CÂU HỎI\n{question}\n\n"
+                    f"### CÁC PHƯƠNG ÁN\n{format_options_block(options)}\n\n"
+                    f"### KẾT QUẢ TÍNH TOÁN TỪ PYTHON SANDBOX\n"
+                    f"- Công thức dùng: {code_obj.get('formula_used', '')}\n"
+                    f"- Mã Python:\n```python\n{sb_res.code}\n```\n"
+                    f"- Kết quả thực thi: {py_summary}\n"
+                    "Đối chiếu kết quả Python với các phương án (lưu ý làm tròn và đơn vị). "
+                    "Nếu đề nhắc tới một Bảng cụ thể trong sách có giới hạn thực tế khác phép tính lý thuyết, "
+                    "ưu tiên số liệu trong Bảng.\n\n"
+                    f"### YÊU CẦU ĐẦU RA"
+                    f"{self._logprob_format_instruction(answer_format, options, ret.analysis.is_negated)}"
+                )
+                dec = self._logprob_decide(
+                    system_prompt=SYSTEM_LOGPROB,
+                    user_prompt=lp_prompt,
+                    answer_format=answer_format,
+                    options=options,
+                    is_negated=ret.analysis.is_negated,
+                    t_start=t_start,
+                    images=images,
+                    thinking=thinking,
+                )
+                llm_total_ms += dec["llm_ms"]
+                timings = dict(ret.timings_ms)
+                timings["llm_ms"] = round(llm_total_ms, 1)
+                timings["python_sandbox_ms"] = round(py_ms, 1)
+                timings.update(dec.get("think_stats") or {})
+                return RAGAnswer(
+                    question=question,
+                    options=options,
+                    final_answer=dec["final_answer"],
+                    answer_format=answer_format,
+                    reasoning_mode="CALCULATION",
+                    is_negated=ret.analysis.is_negated,
+                    confidence=round(float(dec["confidence"]), 3),
+                    evidence=f"{code_obj.get('formula_used', '')} -> {py_summary}",
+                    option_analysis=dec["option_analysis"],
+                    python_code=sb_res.code,
+                    python_output=py_summary,
+                    retrieved_pages=retrieved_pages,
+                    top_children=ret.top_children,
+                    timings_ms=timings,
+                    raw_llm_output=llm_code_resp.text,
+                    answer_mode="logprob",
+                    option_probs=dec["option_probs"],
+                    thinking_text=dec.get("thinking_text", ""),
+                )
+            except Exception as exc:  # quay về bước verdict sinh JSON như cũ
+                logprob_warn = f"logprob_failed:{type(exc).__name__}"
+
         # Bước B3: Đối chiếu kết quả Python chính xác với các phương án A/B/C/D
         fmt_inst = self._build_format_instruction(answer_format, options, ret.analysis.is_negated)
         opt_keys_example = (
@@ -643,6 +1103,7 @@ class AI4IndustryRAGPipeline:
             json_mode=True,
             max_new_tokens=260,
             timeout_seconds=self._remaining_seconds(t_start),
+            images=images,
         )
         llm_total_ms += verdict_resp.latency_ms
 
@@ -666,6 +1127,8 @@ class AI4IndustryRAGPipeline:
         )
         if norm_warn:
             parse_warn = f"{parse_warn};{norm_warn}" if parse_warn else norm_warn
+        if logprob_warn:
+            parse_warn = f"{logprob_warn};{parse_warn}" if parse_warn else logprob_warn
 
         try:
             conf = float(parsed.get("confidence", 0.7 if sb_res.ok else 0.45))

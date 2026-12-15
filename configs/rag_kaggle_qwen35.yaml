@@ -43,11 +43,23 @@ llm:
   load_in_4bit: false     # Trên T4 16GB có thể chạy fp16/bf16 (~8.5GB VRAM) hoặc bật true (~3GB VRAM)
   temperature: 0.0
   max_new_tokens: 512
-  enable_thinking: false  # QUAN TRỌNG: Tắt thinking cho tốc độ nhanh & JSON sạch
+  enable_thinking: false  # QUAN TRỌNG: Tắt thinking cho tốc độ nhanh & JSON sạch  (mặc định; nút Thinking trên UI bật riêng từng câu)
+  enable_vision: true          # Qwen3.5 tự đọc ảnh đi kèm câu hỏi (không thêm model, không thêm tham số)
+  vision_max_pixels: 786432    # 1024x768: ảnh lớn hơn được thu nhỏ (~768 token ảnh / ảnh)
   local_files_only: false # Đặt true khi chạy offline
   timeout_seconds: 60
 
 reasoning:
+  # Chọn đáp án bằng xác suất token A/B/C/D thay vì sinh JSON (chỉ hf_local; lỗi sẽ tự quay về "generate")
+  answer_mode: "logprob"
+  # Số token phân tích ngắn trước khi chấm xác suất (0 = chấm thẳng, nhanh nhất; thử 120 nếu câu phủ định yếu)
+  logprob_reasoning_tokens: 0
+  # Chế độ suy luận (ô chọn trên UI / trường "thinking" trong API): fast | auto | think | deep
+  analysis_max_tokens: 320        # "think": phân tích ngắn từng phương án (~150-300 token, ~5-15s trên T4)
+  auto_think_threshold: 0.6       # "auto": độ tin cậy chấm nhanh < ngưỡng này thì phân tích lại
+  auto_think_threshold_multi: 0.8 # "auto" cho câu chọn nhiều (độ tin cậy 0.5 = hoàn toàn không chắc)
+  thinking_max_tokens: 1024       # "deep": ngân sách <think>; hết ngân sách vẫn chấm đáp án
+  thinking_timeout_seconds: 90    # giới hạn thời gian cho phần phân tích / suy nghĩ
   enable_python_sandbox: true
   python_timeout_seconds: 2.0
   enable_self_consistency_on_low_conf: true
