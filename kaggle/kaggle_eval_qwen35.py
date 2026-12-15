@@ -1,11 +1,11 @@
 """
-Kaggle Headless GPU Runner — So sánh đối kháng A/B trên 40 câu:
-    1) Qwen/Qwen3-4B-Instruct-2507
-    2) Qwen/Qwen3.5-4B (enable_thinking=False)
+Kaggle Headless GPU Runner — Qwen/Qwen3.5-4B (enable_thinking=False):
+so sánh chọn đáp án bằng xác suất token (answer_mode=logprob) với sinh JSON (answer_mode=generate)
+trên benchmark 40 câu (data/eval/benchmark_40q.jsonl) và đề mẫu BTC 25 câu (data/eval/sample_mcq.json).
 
 Xuất báo cáo về /kaggle/working/:
-    - ab_comparison_40q.json
-    - ab_comparison_40q.md
+    - eval_<40q|sample25>_<logprob|generate>.json
+    - eval_<40q|sample25>_<logprob|generate>.md
 """
 
 from __future__ import annotations
@@ -20,8 +20,6 @@ from pathlib import Path
 
 WORKING_DIR = Path("/kaggle/working")
 PROJECT_DIR = WORKING_DIR / "project"
-OUT_JSON = WORKING_DIR / "ab_comparison_40q.json"
-OUT_MD = WORKING_DIR / "ab_comparison_40q.md"
 
 
 def run_cmd(cmd: list[str], cwd: Path | None = None, env: dict[str, str] | None = None) -> None:
@@ -81,26 +79,34 @@ def main() -> None:
     proj = prepare_project_dir()
     install_dependencies()
 
-    print("[3/3] Chạy Benchmark Đối Kháng A/B: Qwen3-4B-Instruct-2507 vs Qwen3.5-4B (40 câu)...", flush=True)
-    run_cmd(
-        [
-            sys.executable,
-            "scripts/benchmark_ab_models.py",
-            "--config",
-            "configs/rag_docker_qwen35.yaml",
-            "--benchmark",
-            "data/eval/benchmark_40q.jsonl",
-            "--models",
-            "Qwen/Qwen3-4B-Instruct-2507",
-            "Qwen/Qwen3.5-4B",
-            "--out-json",
-            str(OUT_JSON),
-            "--out-md",
-            str(OUT_MD),
-        ],
-        cwd=proj,
-        env=os.environ.copy(),
-    )
+    # So sánh logprob vs generate với Qwen3.5-4B trên benchmark 40 câu và đề mẫu BTC 25 câu
+    benchmarks = [("40q", "data/eval/benchmark_40q.jsonl"), ("sample25", "data/eval/sample_mcq.json")]
+    for bm_tag, bm_path in benchmarks:
+        if not (proj / bm_path).exists():
+            print(f"[SKIP] Không thấy {bm_path} trong kit", flush=True)
+            continue
+        for mode in ("logprob", "generate"):
+            print(f"[3/3] Benchmark {bm_tag} | Qwen3.5-4B | answer_mode={mode}", flush=True)
+            run_cmd(
+                [
+                    sys.executable,
+                    "scripts/benchmark_ab_models.py",
+                    "--config",
+                    "configs/rag_docker_qwen35.yaml",
+                    "--benchmark",
+                    bm_path,
+                    "--models",
+                    "Qwen/Qwen3.5-4B",
+                    "--answer-mode",
+                    mode,
+                    "--out-json",
+                    str(WORKING_DIR / f"eval_{bm_tag}_{mode}.json"),
+                    "--out-md",
+                    str(WORKING_DIR / f"eval_{bm_tag}_{mode}.md"),
+                ],
+                cwd=proj,
+                env=os.environ.copy(),
+            )
 
     elapsed = round(time.perf_counter() - t0, 1)
     print(f"\n=== HOÀN TẤT BENCHMARK A/B TRONG {elapsed}s ===", flush=True)

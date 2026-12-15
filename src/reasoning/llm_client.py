@@ -25,6 +25,8 @@ from typing import Any
 import httpx
 
 THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.S | re.I)
+# Đánh dấu vị trí chèn ảnh trong prompt user (không có dấu này thì ảnh đặt ở đầu tin nhắn)
+IMAGE_SLOT = "<<IMAGE_SLOT>>"
 
 
 def strip_thinking_tags(text: str) -> str:
@@ -44,6 +46,19 @@ class LLMResponse:
     model_name: str
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
+    thinking: str = ""  # nội dung <think>...</think> khi gọi với enable_thinking=True
+
+
+def split_thinking(raw: str) -> tuple[str, str]:
+    """
+    Tách (phần suy nghĩ, phần trả lời) từ output thô của model thinking.
+    - Có "</think>": phần trước là suy nghĩ, phần sau là trả lời.
+    - Không có "</think>" (bị cắt do hết ngân sách token): toàn bộ là suy nghĩ dang dở.
+    """
+    if "</think>" in raw:
+        think, answer = raw.split("</think>", 1)
+        return think.replace("<think>", "").strip(), answer.strip()
+    return raw.replace("<think>", "").strip(), ""
 
 
 class LLMClient:
@@ -61,6 +76,9 @@ class LLMClient:
 
         self._hf_model: Any = None
         self._hf_tokenizer: Any = None
+        self._hf_processor: Any = None  # bộ xử lý ảnh + text cho model đa phương thức (Qwen3.5)
+        # Giới hạn số điểm ảnh mỗi ảnh đưa vào model (Qwen3.5: ~32x32 px = 1 token ảnh)
+        self.vision_max_pixels = int(llm_cfg.get("vision_max_pixels", 1024 * 768))
         self.active_precision: str = self.backend
 
         if self.backend == "hf_local":
@@ -83,6 +101,7 @@ class LLMClient:
             "model_name": self.model_name,
             "enable_thinking": self.enable_thinking,
             "active_precision": self.active_precision,
+            "supports_vision": self.supports_vision,
             "gpu_name": gpu_name,
             "gpu_vram_total_gb": vram_total_gb,
         }
@@ -179,6 +198,7 @@ class LLMClient:
                 self._hf_model = AutoModelForImageTextToText.from_pretrained(
                     self.model_name, **load_kwargs
                 )
+                self._load_processor(local_only)
             except Exception:
                 self._hf_model = AutoModelForCausalLM.from_pretrained(
                     self.model_name, **load_kwargs
@@ -189,6 +209,101 @@ class LLMClient:
             )
         self._hf_model.eval()
 
+    def _load_processor(self, local_only: bool) -> None:
+        """Nạp AutoProcessor (tokenizer + xử lý ảnh). Lỗi thì chạy chỉ-text như cũ."""
+        if not bool(self.cfg.get("enable_vision", True)):
+            return
+        try:
+            from transformers import AutoProcessor
+
+            self._hf_processor = AutoProcessor.from_pretrained(
+                self.model_name, local_files_only=local_only, trust_remote_code=True
+            )
+            if getattr(self._hf_processor, "image_processor", None) is None:
+                self._hf_processor = None
+        except Exception as exc:  # noqa: BLE001
+            print(f"[LLMClient] Không nạp được processor ảnh ({type(exc).__name__}: {exc}) -> chỉ dùng text")
+            self._hf_processor = None
+
+    @property
+    def supports_vision(self) -> bool:
+        return self.backend == "hf_local" and self._hf_model is not None and self._hf_processor is not None
+
+    def _prepare_images(self, images: list[bytes]) -> list[Any]:
+        """bytes ảnh -> PIL RGB, thu nhỏ để không vượt vision_max_pixels."""
+        import io
+
+        from PIL import Image
+
+        out = []
+        for raw in images:
+            img = Image.open(io.BytesIO(raw)).convert("RGB")
+            w, h = img.size
+            if w * h > self.vision_max_pixels:
+                scale = (self.vision_max_pixels / float(w * h)) ** 0.5
+                img = img.resize((max(32, int(w * scale)), max(32, int(h * scale))), Image.LANCZOS)
+            out.append(img)
+        return out
+
+    @staticmethod
+    def _attach_images_to_messages(messages: list[dict[str, Any]], n_images: int) -> list[dict[str, Any]]:
+        """Chuyển tin nhắn user cuối cùng sang dạng [ảnh..., text] theo chuẩn chat template đa phương thức."""
+        msgs = [dict(m) for m in messages]
+        for m in reversed(msgs):
+            if m.get("role") == "user":
+                text = m.get("content", "")
+                imgs = [{"type": "image"} for _ in range(n_images)]
+                if IMAGE_SLOT in text:
+                    # Đặt ảnh đúng vị trí đánh dấu (ngay trước câu hỏi, sau tài liệu tham khảo)
+                    before, after = text.split(IMAGE_SLOT, 1)
+                    m["content"] = (
+                        ([{"type": "text", "text": before}] if before.strip() else [])
+                        + imgs
+                        + ([{"type": "text", "text": after}] if after.strip() else [])
+                    )
+                else:
+                    m["content"] = imgs + [{"type": "text", "text": text}]
+                break
+        # Các tin nhắn còn lại cũng chuyển sang dạng list cho đồng nhất
+        for m in msgs:
+            if isinstance(m.get("content"), str):
+                m["content"] = [{"type": "text", "text": m["content"]}]
+        return msgs
+
+    def _build_hf_inputs(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        assistant_prefix: str = "",
+        images: list[bytes] | None = None,
+        enable_thinking: bool | None = None,
+    ) -> dict[str, Any]:
+        """Dựng tensor đầu vào (text, hoặc text + ảnh nếu model hỗ trợ) đã chuyển lên đúng device."""
+        model = self._hf_model
+        device = next(model.parameters()).device
+        if images and self.supports_vision:
+            pil_images = self._prepare_images(images)
+            msgs = self._attach_images_to_messages(messages, len(pil_images))
+            prompt = self._apply_chat_template(msgs, enable_thinking=enable_thinking, renderer=self._hf_processor)
+            enc = self._hf_processor(text=[prompt + assistant_prefix], images=pil_images, return_tensors="pt")
+        else:
+            clean = [
+                {**m, "content": m["content"].replace(IMAGE_SLOT, "")} if isinstance(m.get("content"), str) else m
+                for m in messages
+            ]
+            prompt = self._apply_chat_template(clean, enable_thinking=enable_thinking)
+            enc = self._hf_tokenizer([prompt + assistant_prefix], return_tensors="pt")
+        model_dtype = getattr(model, "dtype", None)
+        out: dict[str, Any] = {}
+        for k, v in dict(enc).items():
+            if not hasattr(v, "to"):
+                continue
+            v = v.to(device)
+            if model_dtype is not None and v.is_floating_point():
+                v = v.to(model_dtype)
+            out[k] = v
+        return out
+
     def generate(
         self,
         messages: list[dict[str, str]],
@@ -197,7 +312,19 @@ class LLMClient:
         temperature: float | None = None,
         max_new_tokens: int | None = None,
         timeout_seconds: float | None = None,
+        images: list[bytes] | None = None,
+        enable_thinking: bool | None = None,
+        assistant_prefix: str = "",
+        stop_regex: str | None = None,
     ) -> LLMResponse:
+        """
+        stop_regex: (hf_local) dừng sinh ngay khi (assistant_prefix + phần đã sinh) khớp regex này,
+            và cắt câu trả lời tại cuối chỗ khớp. Dùng để dừng phân tích khi đã xét xong phương án cuối.
+        assistant_prefix: đoạn mở đầu viết sẵn cho câu trả lời (hf_local) — model viết tiếp từ đó.
+            Dùng để "lái" phần suy nghĩ đi thẳng vào xét từng phương án (bỏ phần mở đầu dài dòng).
+        images: ảnh kèm câu hỏi (chỉ hf_local + model đa phương thức; backend khác bỏ qua).
+        enable_thinking: ghi đè cấu hình cho riêng lần gọi này (None = theo cấu hình).
+        """
         temp = self.temperature if temperature is None else float(temperature)
         max_tok = self.max_new_tokens if max_new_tokens is None else int(max_new_tokens)
         timeout = self.timeout_seconds if timeout_seconds is None else float(timeout_seconds)
@@ -205,7 +332,16 @@ class LLMClient:
         if self.backend == "ollama":
             return self._generate_ollama(messages, json_mode=json_mode, temperature=temp, max_new_tokens=max_tok, timeout=timeout)
         if self.backend == "hf_local":
-            return self._generate_hf_local(messages, temperature=temp, max_new_tokens=max_tok)
+            return self._generate_hf_local(
+                messages,
+                temperature=temp,
+                max_new_tokens=max_tok,
+                timeout=timeout,
+                images=images,
+                enable_thinking=enable_thinking,
+                assistant_prefix=assistant_prefix,
+                stop_regex=stop_regex,
+            )
         if self.backend == "openai_compatible":
             return self._generate_openai_compatible(messages, json_mode=json_mode, temperature=temp, max_new_tokens=max_tok, timeout=timeout)
         raise ValueError(f"Backend LLM không được hỗ trợ: {self.backend}")
@@ -262,36 +398,30 @@ class LLMClient:
         *,
         temperature: float,
         max_new_tokens: int,
+        timeout: float | None = None,
+        images: list[bytes] | None = None,
+        enable_thinking: bool | None = None,
+        assistant_prefix: str = "",
+        stop_regex: str | None = None,
     ) -> LLMResponse:
         import torch
 
         assert self._hf_model is not None and self._hf_tokenizer is not None
 
         t0 = time.perf_counter()
-        # Áp dụng chat template kèm cờ enable_thinking=False (chuẩn Qwen3 / Qwen3.5 no-thinking)
-        try:
-            prompt_text = self._hf_tokenizer.apply_chat_template(
-                messages,
-                tokenize=False,
-                add_generation_prompt=True,
-                enable_thinking=self.enable_thinking,
-            )
-        except TypeError:
-            prompt_text = self._hf_tokenizer.apply_chat_template(
-                messages,
-                tokenize=False,
-                add_generation_prompt=True,
-            )
-
-        inputs = self._hf_tokenizer([prompt_text], return_tensors="pt")
-        device = next(self._hf_model.parameters()).device
-        inputs = {k: v.to(device) for k, v in inputs.items()}
+        thinking_on = self.enable_thinking if enable_thinking is None else bool(enable_thinking)
+        inputs = self._build_hf_inputs(
+            messages, assistant_prefix=assistant_prefix, images=images, enable_thinking=thinking_on
+        )
         prompt_len = int(inputs["input_ids"].shape[1])
 
         gen_kwargs: dict[str, Any] = {
             "max_new_tokens": max_new_tokens,
             "pad_token_id": self._hf_tokenizer.eos_token_id,
         }
+        # Watchdog thật cho hf_local: dừng sinh token khi hết thời gian còn lại của câu hỏi
+        if timeout is not None and timeout > 0:
+            gen_kwargs["max_time"] = float(timeout)
         if temperature <= 0.0:
             gen_kwargs["do_sample"] = False
         else:
@@ -299,21 +429,156 @@ class LLMClient:
             gen_kwargs["temperature"] = temperature
             gen_kwargs["top_p"] = 0.9
 
+        stop_re = re.compile(stop_regex) if stop_regex else None
+        if stop_re is not None:
+            from transformers import StoppingCriteria, StoppingCriteriaList
+
+            tok = self._hf_tokenizer
+
+            class _RegexStop(StoppingCriteria):
+                def __call__(self, input_ids, scores, **kwargs):  # noqa: ANN001
+                    text = assistant_prefix + tok.decode(input_ids[0][prompt_len:], skip_special_tokens=True)
+                    return bool(stop_re.search(text))
+
+            gen_kwargs["stopping_criteria"] = StoppingCriteriaList([_RegexStop()])
+
         with torch.inference_mode():
             output_ids = self._hf_model.generate(**inputs, **gen_kwargs)
 
         new_tokens = output_ids[0][prompt_len:]
-        raw_text = self._hf_tokenizer.decode(new_tokens, skip_special_tokens=True)
+        raw_text = assistant_prefix + self._hf_tokenizer.decode(new_tokens, skip_special_tokens=True)
+        if stop_re is not None:
+            m_stop = stop_re.search(raw_text)
+            if m_stop:
+                raw_text = raw_text[: m_stop.end()]
         latency_ms = (time.perf_counter() - t0) * 1000.0
 
+        thinking, answer_text = ("", strip_thinking_tags(raw_text))
+        if thinking_on:
+            thinking, answer_text = split_thinking(raw_text)
         return LLMResponse(
-            text=strip_thinking_tags(raw_text),
+            text=answer_text,
             latency_ms=round(latency_ms, 1),
             backend="hf_local",
             model_name=self.model_name,
             prompt_tokens=prompt_len,
             completion_tokens=int(new_tokens.shape[0]),
+            thinking=thinking,
         )
+
+    # --------------------------------------------------------------------------
+    # LOGPROB SCORING (chỉ hf_local): chọn đáp án bằng xác suất token thay vì sinh text
+    # --------------------------------------------------------------------------
+    @property
+    def supports_logprob(self) -> bool:
+        return self.backend == "hf_local" and self._hf_model is not None
+
+    def _apply_chat_template(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        enable_thinking: bool | None = None,
+        renderer: Any = None,
+    ) -> str:
+        """Chat template kèm cờ enable_thinking (chuẩn Qwen3 / Qwen3.5). renderer: tokenizer hoặc processor."""
+        r = renderer or self._hf_tokenizer
+        thinking_on = self.enable_thinking if enable_thinking is None else bool(enable_thinking)
+        try:
+            return r.apply_chat_template(
+                messages,
+                tokenize=False,
+                add_generation_prompt=True,
+                enable_thinking=thinking_on,
+            )
+        except TypeError:
+            return r.apply_chat_template(
+                messages,
+                tokenize=False,
+                add_generation_prompt=True,
+            )
+
+    def _candidate_token_ids(self, candidates: list[str]) -> dict[str, list[int]]:
+        """
+        Token đầu tiên của mỗi ứng viên, xét cả dạng có và không có dấu cách đứng trước
+        (BPE mã hóa " A" và "A" thành 2 token khác nhau). Bỏ token trùng giữa các ứng viên.
+        """
+        tok = self._hf_tokenizer
+        raw: dict[str, set[int]] = {}
+        for cand in candidates:
+            ids: set[int] = set()
+            for variant in (cand, " " + cand):
+                enc = tok.encode(variant, add_special_tokens=False)
+                if enc:
+                    ids.add(int(enc[0]))
+            raw[cand] = ids
+        out: dict[str, list[int]] = {}
+        for cand, ids in raw.items():
+            others = set().union(*(v for c, v in raw.items() if c != cand)) if len(raw) > 1 else set()
+            uniq = sorted(ids - others)
+            if not uniq:
+                raise ValueError(f"Ứng viên '{cand}' không có token đầu riêng biệt để chấm xác suất.")
+            out[cand] = uniq
+        return out
+
+    def _last_token_logits(self, enc: dict[str, Any]) -> Any:
+        """
+        Logits của token cuối. Dùng logits_to_keep=1 để model chỉ tính lớp đầu ra cho 1 vị trí
+        (vocab Qwen3.5 ~248k: tính cho cả 3000 vị trí tốn ~1.5GB VRAM và chậm vô ích).
+        """
+        if getattr(self, "_logits_to_keep_ok", True):
+            try:
+                out = self._hf_model(**enc, use_cache=False, logits_to_keep=1)
+                return out.logits[0, -1].float()
+            except TypeError:
+                self._logits_to_keep_ok = False  # model cũ không hỗ trợ tham số này
+        return self._hf_model(**enc, use_cache=False).logits[0, -1].float()
+
+    def score_choices(
+        self,
+        messages: list[dict[str, str]],
+        steps: list[tuple[str, list[str]]],
+        images: list[bytes] | None = None,
+    ) -> tuple[list[dict[str, float]], float]:
+        """
+        Chấm xác suất các ứng viên ngay sau phần mở đầu câu trả lời của assistant.
+
+        `steps` là danh sách (đoạn_text_chèn_thêm, danh_sách_ứng_viên). Mỗi bước:
+        nối đoạn text vào câu trả lời -> 1 lượt forward -> softmax trên token đầu của các ứng viên
+        -> nối ứng viên có xác suất cao nhất vào rồi sang bước kế tiếp
+        (dùng cho chọn nhiều: "A:" -> Đúng/Sai, "B:" -> Đúng/Sai, ...).
+
+        Trả về (danh sách dict xác suất theo từng bước, tổng thời gian ms).
+        images: ảnh kèm câu hỏi; model "nhìn" ảnh trong cùng lượt forward (chỉ tăng phần đọc đầu vào).
+        Luôn chấm ở chế độ no-thinking (phần suy nghĩ, nếu có, đã nằm trong prefix).
+        """
+        import torch
+
+        if not self.supports_logprob:
+            raise RuntimeError(f"Backend '{self.backend}' không hỗ trợ chấm logprob.")
+
+        t0 = time.perf_counter()
+        assistant_so_far = ""
+        results: list[dict[str, float]] = []
+        for prefix, candidates in steps:
+            assistant_so_far += prefix
+            cand_ids = self._candidate_token_ids(candidates)
+            enc = self._build_hf_inputs(
+                messages, assistant_prefix=assistant_so_far, images=images, enable_thinking=False
+            )
+            with torch.inference_mode():
+                logits = self._last_token_logits(enc)
+            logprobs = torch.log_softmax(logits, dim=-1)
+            # Gộp các biến thể token của cùng 1 ứng viên bằng logsumexp, rồi chuẩn hóa trên tập ứng viên
+            cand_scores = torch.stack(
+                [torch.logsumexp(logprobs[ids], dim=0) for ids in cand_ids.values()]
+            )
+            probs = torch.softmax(cand_scores, dim=0).tolist()
+            step_probs = {c: round(float(p), 4) for c, p in zip(cand_ids.keys(), probs)}
+            results.append(step_probs)
+            best = max(step_probs, key=step_probs.get)
+            assistant_so_far += " " + best
+
+        return results, round((time.perf_counter() - t0) * 1000.0, 1)
 
     def _generate_openai_compatible(
         self,

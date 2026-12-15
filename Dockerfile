@@ -31,7 +31,9 @@ RUN pip install --no-cache-dir \
     "tqdm>=4.66.0" \
     "fastapi>=0.115.0" \
     "uvicorn[standard]>=0.32.0" \
-    "python-multipart>=0.0.12"
+    "python-multipart>=0.0.12" \
+    "pymupdf>=1.24.0" \
+    "pillow>=10.0.0"
 
 # Sao chép mã nguồn, cấu hình, dữ liệu đã chunk và bộ chỉ mục FAISS/BM25 đã build sẵn (~10 MB)
 COPY configs/ ./configs/

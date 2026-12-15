@@ -45,7 +45,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 # QUY TẮC PHÂN LOẠI CÂU HỎI & TRÍCH THỰC THỂ
 # ==============================================================================
 NEGATION_RE = re.compile(
-    r"\b(?:không\s+đúng|không\s+phải|ngoại\s+trừ|sai\b|không\s+thuộc|không\s+hỗ\s+trợ|không\s+sử\s+dụng|không\s+có|trừ\s+trường\s+hợp)\b",
+    r"\b(?:không\s+đúng|không\s+phải|ngoại\s+trừ|sai\b(?!\s+số)|không\s+thuộc|không\s+hỗ\s+trợ|không\s+sử\s+dụng|không\s+có|trừ\s+trường\s+hợp)\b",
     re.I,
 )
 MULTI_SELECT_RE = re.compile(
@@ -250,7 +250,9 @@ class HybridRetriever:
             ans_fmt = "single_choice"
 
         # 2. Cờ phủ định
-        is_negated = bool(NEGATION_RE.search(question))
+        # Câu Đúng/Sai chỉ hỏi tính đúng của nhận định, không phải bẫy phủ định
+        # (tránh cụm "đúng hay sai" kích hoạt cảnh báo "chọn phương án SAI")
+        is_negated = ans_fmt != "true_false" and bool(NEGATION_RE.search(question))
 
         # 3. Trích thực thể ở thân câu hỏi và từng phương án A/B/C/D
         stem_ents = extract_query_entities(question)
