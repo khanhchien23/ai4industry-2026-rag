@@ -1,12 +1,17 @@
-# AI4Industry 2026 — File docker-compose.yml nộp BTC (Port 9005)
-# Image đã build sẵn trên Docker Hub: khanhchien/ai4industry-rag:v1
-# BTC chỉ cần chạy duy nhất lệnh:
-#     docker-compose up -d
-# Sau đó trỏ domain tạm vào port 9005 -> mở ngay Web UI & API (/api/ask, /health).
+# AI4Industry 2026 — HaUI.HyperNova — File docker-compose nộp BTC (cổng 9005)
+#
+# Chạy:            docker compose up -d
+# Theo dõi:        docker compose logs -f
+# Kiểm tra:        curl http://localhost:9005/health   (chờ "status": "ready")
+# Giao diện web:   http://<địa-chỉ-server>:9005
+#
+# Yêu cầu: GPU NVIDIA (>= 14 GB VRAM chạy đầy đủ; 8–12 GB tự chuyển 4-bit) + NVIDIA Container Toolkit.
+# LẦN CHẠY ĐẦU cần Internet để tải model từ HuggingFace (~14 GB, lưu vào volume hf_cache).
+# Từ lần sau model đã nằm trong volume -> có thể đặt HF_HUB_OFFLINE=1 để chạy offline hoàn toàn.
 
 services:
   ai4industry-rag:
-    image: khanhchien/ai4industry-rag:v1
+    image: khanhchien/ai4industry-rag:v3
     container_name: ai4industry-rag-9005
     restart: unless-stopped
     ipc: host
@@ -16,8 +21,10 @@ services:
       - RAG_CONFIG_PATH=configs/rag_docker_qwen35.yaml
       - HF_HOME=/cache/huggingface
       - HF_HUB_DISABLE_XET=1
-      # Đặt HF_HUB_OFFLINE=1 khi thi đấu hoàn toàn offline (sau khi đã tải cache model lần đầu)
+      # 0 = cho phép tải model lần đầu; đổi thành 1 sau khi đã tải xong để chạy offline
       - HF_HUB_OFFLINE=0
+      # Chạy 1 câu khởi động trước khi báo "ready" (câu hỏi thật đầu tiên không bị chậm)
+      - RAG_WARMUP=1
     volumes:
       - hf_cache:/cache/huggingface
     deploy:
@@ -32,7 +39,8 @@ services:
       interval: 15s
       timeout: 5s
       retries: 40
-      start_period: 60s
+      # Lần đầu phải tải ~14 GB model + nạp lên GPU + warm-up: cho tối đa 20 phút trước khi tính "unhealthy"
+      start_period: 1200s
 
 volumes:
   hf_cache:
