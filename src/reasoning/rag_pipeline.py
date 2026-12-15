@@ -64,8 +64,8 @@ QUY TẮC VIẾT MÃ:
 3. BẮT BUỘC khai báo & gán giá trị số cụ thể lấy từ đề bài cho TẤT CẢ các biến trước khi tính (tuyệt đối không dùng biến chưa khai báo như `n_slaves` hay `n_err`).
 4. Bắt buộc gán kết quả cuối cùng vào biến `result` và `print(result)`.
 5. Tuân thủ đúng quy ước đơn vị trong tài liệu (ví dụ: 1 kbit/s = 1000 bit/s hay 1024, quy đổi ms/µs/s, byte = 8 bit).
-6. Chỉ trả về DUY NHẤT JSON hợp lệ có cấu trúc:
-   {"formula_used": "...", "parameters": "...", "python_code": "..."}"""
+6. Chỉ trả về DUY NHẤT JSON ngắn gọn có đúng 1 trường `python_code` (không giải thích dài dòng):
+   {"python_code": "..."}"""
 
 SYSTEM_PATH_B_VERDICT = """Bạn là chuyên gia kỹ thuật Mạng Truyền Thông Công Nghiệp.
 Bạn được cung cấp kết quả tính toán từ máy tính Python cùng tài liệu tham khảo.
@@ -141,6 +141,21 @@ class RAGAnswer:
 # ==============================================================================
 # JSON PARSING & ANSWER NORMALIZATION (0% CRASH)
 # ==============================================================================
+def sanitize_parsed_verdict(obj: dict[str, Any]) -> dict[str, Any]:
+    """
+    Kéo các trường `final_answer`, `confidence`, `evidence` ra cấp top-level
+    nếu LLM nhỏ (4B) lỡ đóng ngoặc `}` muộn khiến chúng bị lồng vào trong `option_analysis`.
+    """
+    oa = obj.get("option_analysis")
+    if isinstance(oa, dict):
+        for misplaced_key in ("final_answer", "confidence", "evidence"):
+            if misplaced_key in oa:
+                val = oa.pop(misplaced_key)
+                if misplaced_key not in obj or obj[misplaced_key] in (None, "", []):
+                    obj[misplaced_key] = val
+    return obj
+
+
 def extract_json_object(raw_text: str) -> dict[str, Any] | None:
     """Trích xuất JSON object từ chuỗi LLM (kể cả khi bọc markdown hoặc dư chữ)."""
     text = raw_text.strip()
@@ -164,17 +179,37 @@ def extract_json_object(raw_text: str) -> dict[str, Any] | None:
         try:
             obj = json.loads(cand)
             if isinstance(obj, dict):
-                return obj
+                return sanitize_parsed_verdict(obj)
         except json.JSONDecodeError:
             # Thử sửa lỗi trailing comma phổ biến ở model nhỏ
             repaired = re.sub(r",\s*([}\]])", r"\1", cand)
             try:
                 obj = json.loads(repaired)
                 if isinstance(obj, dict):
-                    return obj
+                    return sanitize_parsed_verdict(obj)
             except json.JSONDecodeError:
                 continue
     return None
+
+
+def _infer_from_option_analysis(
+    option_analysis: dict[str, Any] | None,
+    valid_keys: list[str],
+    is_negated: bool,
+) -> list[str]:
+    """Suy ra danh sách phương án khớp từ option_analysis khi final_answer bị thiếu/cắt cụt."""
+    if not isinstance(option_analysis, dict):
+        return []
+    matched: list[str] = []
+    for k in valid_keys:
+        val = str(option_analysis.get(k) or option_analysis.get(k.lower()) or "").strip().lower()
+        if not val:
+            continue
+        is_false = val.startswith(("sai", "không đúng", "không khớp", "false"))
+        is_true = val.startswith(("đúng", "khớp", "chính xác", "true")) and not is_false
+        if (is_negated and is_false) or (not is_negated and is_true):
+            matched.append(k)
+    return matched
 
 
 def normalize_final_answer(
@@ -182,6 +217,8 @@ def normalize_final_answer(
     answer_format: str,
     options: dict[str, str] | None,
     raw_text: str = "",
+    option_analysis: dict[str, Any] | None = None,
+    is_negated: bool = False,
 ) -> tuple[str | list[str], str | None]:
     """
     Chuẩn hóa `final_answer` về đúng định dạng thi đấu.
@@ -210,12 +247,22 @@ def normalize_final_answer(
                 if ch in valid_keys and ch not in letters:
                     letters.append(ch)
         if not letters and raw_text:
-            m = re.search(r"(?:đáp\s+án|final_answer)[^A-F]{0,25}([A-F](?:[\s,;và]+[A-F])*)", raw_text, re.I)
-            if m:
-                for ch in re.findall(r"[A-F]", m.group(1).upper()):
-                    if ch in valid_keys and ch not in letters:
-                        letters.append(ch)
+            for pat in (
+                r'"final_answer"\s*:\s*\[([^\]]*)(?:\]|$)',
+                r'"final_answer"\s*:\s*"([^"]+)"',
+                r"(?:đáp\s+án|final_answer)[^A-F]{0,25}([A-F](?:[\s,;và]+[A-F])*)",
+            ):
+                m = re.search(pat, raw_text, re.I)
+                if m:
+                    for ch in re.findall(r"\b([A-F])\b", m.group(1).upper()):
+                        if ch in valid_keys and ch not in letters:
+                            letters.append(ch)
+                    if letters:
+                        break
         if not letters:
+            inferred = _infer_from_option_analysis(option_analysis, valid_keys, is_negated)
+            if inferred:
+                return sorted(inferred), "inferred_from_option_analysis"
             return [valid_keys[0]], "fallback_multi_select"
         return sorted(letters), None
 
@@ -245,11 +292,16 @@ def normalize_final_answer(
     if raw_text:
         for pat in (
             r'"final_answer"\s*:\s*"([A-F])"',
+            r'"final_answer"\s*:\s*\[\s*"([A-F])"',
             r"(?:đáp\s+án\s+(?:đúng\s+)?(?:là|:)|chọn)\s*\*?\*?([A-F])\b",
         ):
             m = re.search(pat, raw_text, re.I)
             if m and m.group(1).upper() in valid_keys:
                 return m.group(1).upper(), "regex_fallback"
+
+    inferred = _infer_from_option_analysis(option_analysis, valid_keys, is_negated)
+    if inferred:
+        return inferred[0], "inferred_from_option_analysis"
 
     return valid_keys[0], "default_fallback"
 
@@ -258,6 +310,77 @@ def format_options_block(options: dict[str, str] | None) -> str:
     if not options:
         return "(Không có phương án A/B/C/D — trả lời Đúng hoặc Sai)"
     return "\n".join(f"{k.upper()}. {v}" for k, v in options.items())
+
+
+def _build_binary_verification_hint(question: str, options: dict[str, str] | None) -> str:
+    """
+    Tiền kiểm chứng nhị phân bằng Python thuần (~0.2ms, 0 lượt gọi LLM) để khắc phục
+    điểm mù BPE Tokenizer (LLM hay đếm nhầm số bit 1/0 trong chuỗi như '0111110').
+    Tự động kích hoạt khi câu hỏi nhắc nhồi bit / chèn bit / parity / CRC và các phương án có chuỗi bit.
+    """
+    if not options:
+        return ""
+    q_low = question.lower()
+    is_bit_stuff = bool(re.search(r"(?:nhồi\s+bit|bit\s+stuffing|chèn\s+bit\s*0|chèn\s+thêm\s+(?:một\s+)?bit)", q_low))
+    is_can_stuff = is_bit_stuff and ("can" in q_low or "giống nhau" in q_low or "nghịch đảo" in q_low or "đảo" in q_low)
+    is_parity = bool(re.search(r"(?:parity|bit\s+chẵn\s+lẻ|chẵn\s+lẻ)", q_low))
+    if not (is_bit_stuff or is_parity):
+        return ""
+
+    def _hdlc(bits: str, n: int = 5) -> str:
+        out, ones = [], 0
+        for b in bits:
+            out.append(b)
+            ones = ones + 1 if b == "1" else 0
+            if ones == n:
+                out.append("0")
+                ones = 0
+        return "".join(out)
+
+    def _can(bits: str, n: int = 5) -> str:
+        out, ch, cnt = [], "", 0
+        for b in bits:
+            out.append(b)
+            if b == ch:
+                cnt += 1
+            else:
+                ch, cnt = b, 1
+            if cnt == n:
+                st = "0" if b == "1" else "1"
+                out.append(st)
+                ch, cnt = st, 1
+        return "".join(out)
+
+    pair_re = re.compile(r"([01]{4,})\s*(?:->|→|=>|\s-\s|thành|:)\s*([01]{4,})")
+    lines: list[str] = []
+    for k, v in options.items():
+        m = pair_re.search(v)
+        if not m:
+            continue
+        src_bits, dst_bits = m.group(1), m.group(2)
+        if is_bit_stuff:
+            expected = _can(src_bits) if is_can_stuff else _hdlc(src_bits)
+            algo = "CAN bit-stuffing" if is_can_stuff else "HDLC bit-stuffing (chèn 0 sau 5 bit 1 liên tiếp)"
+            max_ones = max((len(g) for g in re.findall(r"1+", src_bits)), default=0)
+            status = "KHỚP CHÍNH XÁC (ĐÚNG)" if expected == dst_bits else f"KHÔNG KHỚP (SAI — kết quả đúng phải là {expected})"
+            lines.append(
+                f"- Phương án {k.upper()}: vào `{src_bits}` (chuỗi bit 1 liên tiếp dài nhất = {max_ones}) "
+                f"-> {algo} cho `{expected}` | đề ghi `{dst_bits}` => **{status}**"
+            )
+        elif is_parity:
+            ones = src_bits.count("1")
+            p_even = "0" if ones % 2 == 0 else "1"
+            p_odd = "0" if ones % 2 == 1 else "1"
+            lines.append(
+                f"- Phương án {k.upper()}: `{src_bits}` có {ones} bit 1 -> parity chẵn: `{src_bits + p_even}`, parity lẻ: `{src_bits + p_odd}` (đề ghi `{dst_bits}`)"
+            )
+
+    if not lines:
+        return ""
+    return (
+        "\n\n### KẾT QUẢ KIỂM CHỨNG NHỊ PHÂN BẰNG PYTHON (CHÍNH XÁC TUYỆT ĐỐI 100% — HÃY DÙNG KẾT QUẢ NÀY)\n"
+        + "\n".join(lines)
+    )
 
 
 def format_formulas_block(matched_formulas: list[dict[str, Any]]) -> str:
@@ -661,8 +784,10 @@ class AI4IndustryRAGPipeline:
         images: list[bytes] | None = None,
         thinking: str = "fast",
     ) -> RAGAnswer:
+        # Kiểm chứng nhị phân bằng Python (nhồi bit / parity) — dùng chung với nhánh sinh JSON
+        bin_hint = _build_binary_verification_hint(question, options)
         user_prompt = (
-            f"### TÀI LIỆU THAM KHẢO\n{ret.packed_context}\n\n"
+            f"### TÀI LIỆU THAM KHẢO\n{ret.packed_context}{bin_hint}\n\n"
             f"{self._images_note(images)}"
             f"### CÂU HỎI\n{question}\n\n"
             f"### CÁC PHƯƠNG ÁN\n{format_options_block(options)}\n\n"
@@ -729,8 +854,9 @@ class AI4IndustryRAGPipeline:
             if options
             else '"Nhận định": "Đúng/Sai - lý do ngắn"'
         )
+        bin_hint = _build_binary_verification_hint(question, options)
         user_prompt = (
-            f"### TÀI LIỆU THAM KHẢO\n{ret.packed_context}\n\n"
+            f"### TÀI LIỆU THAM KHẢO\n{ret.packed_context}{bin_hint}\n\n"
             f"{self._images_note(images)}"
             f"### CÂU HỎI\n{question}\n\n"
             f"### CÁC PHƯƠNG ÁN\n{format_options_block(options)}\n\n"
@@ -771,18 +897,20 @@ class AI4IndustryRAGPipeline:
             parse_warn = "json_parse_failed"
             parsed = {}
 
+        opt_analysis = parsed.get("option_analysis", {})
+        if not isinstance(opt_analysis, dict):
+            opt_analysis = {}
+
         final_ans, norm_warn = normalize_final_answer(
             parsed.get("final_answer"),
             answer_format,
             options,
             raw_text=llm_resp.text,
+            option_analysis=opt_analysis,
+            is_negated=ret.analysis.is_negated,
         )
         if norm_warn:
             parse_warn = f"{parse_warn};{norm_warn}" if parse_warn else norm_warn
-
-        opt_analysis = parsed.get("option_analysis", {})
-        if not isinstance(opt_analysis, dict):
-            opt_analysis = {}
 
         try:
             conf = float(parsed.get("confidence", 0.5))
@@ -833,8 +961,8 @@ class AI4IndustryRAGPipeline:
             f"{self._images_note(images)}"
             f"### CÂU HỎI TÍNH TOÁN\n{question}\n\n"
             f"### CÁC PHƯƠNG ÁN (để biết đơn vị cần xuất)\n{format_options_block(options)}\n\n"
-            "Hãy trích xuất thông số từ đề bài & tài liệu, rồi viết đoạn mã Python ngắn gán kết quả vào biến `result` và `print(result)`.\n"
-            'Trả về JSON: {"formula_used": "...", "parameters": "...", "python_code": "..."}'
+            "Hãy viết đoạn mã Python ngắn nhất có thể (chỉ vài dòng), gán kết quả vào `result` và `print(result)`.\n"
+            'Trả về JSON: {"python_code": "..."}'
         )
 
         llm_code_resp = self.llm.generate(
@@ -843,7 +971,7 @@ class AI4IndustryRAGPipeline:
                 {"role": "user", "content": code_prompt},
             ],
             json_mode=True,
-            max_new_tokens=420,
+            max_new_tokens=220,
             timeout_seconds=self._remaining_seconds(t_start),
             images=images,
         )
@@ -852,16 +980,14 @@ class AI4IndustryRAGPipeline:
         code_obj = extract_json_object(llm_code_resp.text) or {}
         py_code = str(code_obj.get("python_code", "")).strip()
 
-        # Bước B2: Thực thi trong AST-Safe Python Sandbox (kèm 1 lần tự sửa nếu lỗi)
+        # Bước B2: Thực thi trong AST-Safe Python Sandbox (chỉ tự sửa 1 lần nếu vẫn còn nhiều thời gian)
         t_py = time.perf_counter()
         sb_res: SandboxResult = execute_python_sandbox(py_code, timeout_seconds=self.python_timeout)
 
-        if not sb_res.ok and self._remaining_seconds(t_start) > 15.0:
+        if not sb_res.ok and (time.perf_counter() - t_start) < 25.0:
             repair_prompt = (
-                f"Đoạn mã Python trước gặp lỗi:\n{sb_res.error}\n\n"
-                f"Mã cũ:\n```python\n{py_code}\n```\n\n"
-                "Hãy sửa lại mã Python ngắn gọn, không dùng `import`, gán kết quả vào `result` và `print(result)`.\n"
-                'Trả về JSON: {"formula_used": "...", "parameters": "...", "python_code": "..."}'
+                f"Mã trước lỗi: {sb_res.error}\nMã cũ:\n```python\n{py_code}\n```\n"
+                'Sửa thật ngắn, không dùng `import`, gán `result`. Trả JSON: {"python_code": "..."}'
             )
             repair_resp = self.llm.generate(
                 [
@@ -871,7 +997,7 @@ class AI4IndustryRAGPipeline:
                     {"role": "user", "content": repair_prompt},
                 ],
                 json_mode=True,
-                max_new_tokens=380,
+                max_new_tokens=200,
                 timeout_seconds=self._remaining_seconds(t_start),
             )
             llm_total_ms += repair_resp.latency_ms
@@ -975,7 +1101,7 @@ class AI4IndustryRAGPipeline:
                 {"role": "user", "content": verdict_prompt},
             ],
             json_mode=True,
-            max_new_tokens=512,
+            max_new_tokens=260,
             timeout_seconds=self._remaining_seconds(t_start),
             images=images,
         )
@@ -987,20 +1113,22 @@ class AI4IndustryRAGPipeline:
             parse_warn = "json_parse_failed"
             parsed = {}
 
+        opt_analysis = parsed.get("option_analysis", {})
+        if not isinstance(opt_analysis, dict):
+            opt_analysis = {}
+
         final_ans, norm_warn = normalize_final_answer(
             parsed.get("final_answer"),
             answer_format,
             options,
             raw_text=verdict_resp.text,
+            option_analysis=opt_analysis,
+            is_negated=ret.analysis.is_negated,
         )
         if norm_warn:
             parse_warn = f"{parse_warn};{norm_warn}" if parse_warn else norm_warn
         if logprob_warn:
             parse_warn = f"{logprob_warn};{parse_warn}" if parse_warn else logprob_warn
-
-        opt_analysis = parsed.get("option_analysis", {})
-        if not isinstance(opt_analysis, dict):
-            opt_analysis = {}
 
         try:
             conf = float(parsed.get("confidence", 0.7 if sb_res.ok else 0.45))
