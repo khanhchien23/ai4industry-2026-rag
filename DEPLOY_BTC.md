@@ -21,9 +21,12 @@ docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
 ## 2. Khởi chạy
 
 ```bash
-docker compose up -d          # tải image khanhchien/ai4industry-rag:v3 và khởi động
+docker compose up -d          # tải image khanhchien/ai4industry-rag:v4 và khởi động (GPU 0)
 docker compose logs -f        # theo dõi quá trình tải model / khởi động
 ```
+- Container tham gia network ngoài `tunnel-net` (alias `haui-hypernova-ai4i-9005`); network này phải có sẵn
+  trên máy chủ (`docker network create tunnel-net` nếu chạy thử ở máy khác).
+- Chọn GPU khác GPU 0: `GPU_ID=1 docker compose up -d`.
 
 Lần đầu mất khoảng **10–20 phút** (tải ~14 GB model + nạp lên GPU + chạy khởi động). Khi log hiện
 `[AI4Industry Server] SẴN SÀNG ...` là dùng được. Kiểm tra:

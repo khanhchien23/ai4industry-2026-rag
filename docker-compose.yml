@@ -13,7 +13,7 @@
 
 services:
   ai4industry-rag:
-    image: khanhchien/ai4industry-rag:v3
+    image: khanhchien/ai4industry-rag:v4
     container_name: ai4industry-rag-9005
     restart: unless-stopped
     ipc: host
