@@ -53,6 +53,26 @@ MULTI_SELECT_RE = re.compile(
     re.I,
 )
 TRUE_FALSE_RE = re.compile(r"(?:đúng\s+hay\s+sai|nhận\s+định\s+sau\s+đúng\s+hay\s+sai)", re.I)
+# Câu hỏi mà mỗi phương án là một phát biểu riêng cần kiểm chứng ("phát biểu nào đúng/sai", "đặc điểm nào ...")
+STATEMENT_Q_RE = re.compile(
+    r"\b(?:phát\s+biểu|nhận\s+định|khẳng\s+định|mệnh\s+đề|điều|câu|ý|đặc\s+điểm|đặc\s+trưng|"
+    r"ưu\s+điểm|nhược\s+điểm|tính\s+chất)\s+(?:nào|sau\s+đây)",
+    re.I,
+)
+TF_OPTION_VALUES = {"đúng", "sai", "true", "false"}
+
+# Tìm theo từng phương án (per-option retrieval) — giá trị mặc định, ghi đè trong retrieval.per_option của YAML
+PER_OPTION_DEFAULTS: dict[str, Any] = {
+    "enabled": True,
+    # Bật khi nào: multi_select | statement | negated | long_options | compare
+    "triggers": ["multi_select", "statement", "negated", "long_options", "compare"],
+    "long_option_words": 8,       # phương án trung bình >= N từ thì coi là phát biểu
+    "search_top_k": 10,           # mỗi phương án: lấy top-k từ FAISS và từ BM25
+    "rerank_top_k": 5,            # mỗi phương án: số ứng viên đưa vào reranker
+    "evidence_per_option": 2,     # tối đa số đoạn bằng chứng giữ cho mỗi phương án
+    "second_evidence_ratio": 0.5, # đoạn thứ 2 chỉ giữ nếu điểm >= ratio * điểm đoạn 1
+    "top1_parent_max_tokens": 700,  # tài liệu top-1 toàn cục được lấy cả parent nếu parent <= N token
+}
 
 CALC_VERB_RE = re.compile(
     r"(?:tính|bằng\s+bao\s+nhiêu|là\s+bao\s+nhiêu|tối\s+đa\s+(?:là\s+)?bao\s+nhiêu|"
@@ -129,6 +149,9 @@ class RetrievalResult:
     packed_context: str
     context_tokens_est: int
     timings_ms: dict[str, float]
+    # Lý do bật tìm theo từng phương án (None = tắt) và các chunk bằng chứng của từng phương án
+    per_option: str | None = None
+    option_evidence: dict[str, list[str]] = field(default_factory=dict)
 
 
 def est_tokens(text: str) -> int:
@@ -224,6 +247,14 @@ class HybridRetriever:
                 local_files_only=bool(rr_cfg.get("local_files_only", False)) or offline_env,
                 model_kwargs=rr_kwargs,
             )
+
+        # Tìm theo từng phương án: YAML retrieval.per_option, biến môi trường RAG_PER_OPTION=0/1 ghi đè "enabled"
+        po_cfg = dict(PER_OPTION_DEFAULTS)
+        po_cfg.update(self.cfg.get("retrieval", {}).get("per_option") or {})
+        env_po = os.getenv("RAG_PER_OPTION", "").strip().lower()
+        if env_po:
+            po_cfg["enabled"] = env_po in ("1", "true", "yes", "on")
+        self.per_option_cfg = po_cfg
 
     # --------------------------------------------------------------------------
     # TẦNG 1: PHÂN TÍCH CÂU HỎI & PHÂN LOẠI CHẾ ĐỘ
@@ -328,6 +359,30 @@ class HybridRetriever:
 
         return queries
 
+    def per_option_reason(
+        self, question: str, options: dict[str, str], analysis: QuestionAnalysis
+    ) -> str | None:
+        """Lý do bật tìm theo từng phương án, hoặc None (câu tra cứu thường giữ đường nhanh cũ)."""
+        po = getattr(self, "per_option_cfg", None) or PER_OPTION_DEFAULTS
+        if not po.get("enabled", True) or analysis.reasoning_mode == "CALCULATION":
+            return None
+        opts = [v.strip() for v in options.values() if v and v.strip().lower() not in TF_OPTION_VALUES]
+        if len(opts) < 2:
+            return None
+        triggers = set(po.get("triggers", []))
+        if "multi_select" in triggers and analysis.answer_format == "multi_select":
+            return "multi_select"
+        if "statement" in triggers and STATEMENT_Q_RE.search(question):
+            return "statement"
+        if "negated" in triggers and analysis.is_negated:
+            return "negated"
+        avg_words = sum(len(v.split()) for v in opts) / len(opts)
+        if "long_options" in triggers and avg_words >= float(po.get("long_option_words", 8)):
+            return "long_options"
+        if "compare" in triggers and analysis.reasoning_mode == "MULTI_ENTITY_COMPARE":
+            return "compare"
+        return None
+
     # --------------------------------------------------------------------------
     # TẦNG 3: 3-CHANNEL HYBRID SEARCH + WEIGHTED RRF + FORMULA LOOKUP
     # --------------------------------------------------------------------------
@@ -385,6 +440,20 @@ class HybridRetriever:
         weighted_queries = self.expand_queries(question, options, analysis)
         query_texts = [q for q, _ in weighted_queries]
 
+        # Stage 2b: mỗi phương án một truy vấn riêng (chỉ với câu nhiều phát biểu / chọn nhiều / phủ định / so sánh)
+        po = getattr(self, "per_option_cfg", PER_OPTION_DEFAULTS)
+        po_reason = self.per_option_reason(question, options, analysis)
+        opt_items: list[tuple[str, str]] = (
+            [
+                (k, v.strip())
+                for k, v in options.items()
+                if v and v.strip() and v.strip().lower() not in TF_OPTION_VALUES
+            ]
+            if po_reason
+            else []
+        )
+        po_k = int(po.get("search_top_k", 10))
+
         # Stage 3: Hybrid Search + Weighted RRF
         t_ret = time.perf_counter()
         rrf_k = int(r_cfg.get("rrf_k", 60))
@@ -396,7 +465,9 @@ class HybridRetriever:
         rrf_scores: dict[int, float] = {}
 
         # Batch encode tất cả queries 1 lần cho nhanh
-        dense_results = self._dense_search(query_texts, dense_k)
+        opt_dense_queries = [f"{question}\n{v}" for _, v in opt_items]
+        dense_all = self._dense_search(query_texts + opt_dense_queries, max(dense_k, po_k if opt_items else 0))
+        dense_results = dense_all[: len(query_texts)]
         for q_idx, (q_text, q_weight) in enumerate(weighted_queries):
             limit = dense_k if q_idx < 2 else int(r_cfg.get("option_probe_top_k", 5))
             for rank, doc_idx in enumerate(dense_results[q_idx][:limit], 1):
@@ -430,6 +501,26 @@ class HybridRetriever:
         candidate_indices = [
             idx for idx, _ in sorted(rrf_scores.items(), key=lambda x: x[1], reverse=True)[:n_candidates]
         ]
+
+        # Ứng viên riêng của từng phương án: RRF(FAISS, BM25) trên truy vấn của phương án đó
+        opt_pools: dict[str, list[int]] = {}
+        opt_fused: dict[str, dict[int, float]] = {}
+        stem_ent_str = " ".join(analysis.stem_entities)
+        for j, (k, v) in enumerate(opt_items):
+            fused: dict[int, float] = {}
+            for rank, doc_idx in enumerate(dense_all[len(query_texts) + j][:po_k], 1):
+                if doc_idx >= 0:
+                    fused[doc_idx] = fused.get(doc_idx, 0.0) + w_dense / (rrf_k + rank)
+            # BM25: nội dung phương án + thực thể ở thân câu (thân câu dài làm nhiễu từ khóa của phương án)
+            bm_q = v if len(technical_tokenize(v)) >= 4 else f"{question} {v}"
+            if stem_ent_str:
+                bm_q = f"{bm_q} {stem_ent_str}"
+            for rank, doc_idx in enumerate(self._bm25_search(bm_q, po_k), 1):
+                fused[doc_idx] = fused.get(doc_idx, 0.0) + w_bm25 / (rrf_k + rank)
+            opt_fused[k] = fused
+            opt_pools[k] = [
+                idx for idx, _ in sorted(fused.items(), key=lambda x: x[1], reverse=True)[: int(po.get("rerank_top_k", 5))]
+            ]
         ret_ms = (time.perf_counter() - t_ret) * 1000.0
 
         # Stage 4: Cross-Encoder Reranking + Option-Coverage Guard
@@ -440,27 +531,60 @@ class HybridRetriever:
             else question
         )
         scored_candidates: list[tuple[float, int]] = []
+        opt_scored: dict[str, list[tuple[float, int]]] = {}
         if self.reranker is not None and candidate_indices:
             pairs = [(rerank_query, self.children[i]["embed_text"]) for i in candidate_indices]
+            # Reranker chấm riêng từng phương án: (câu hỏi + phương án đó, đoạn) — gộp chung 1 lượt predict
+            opt_slices: list[tuple[str, int, int]] = []
+            for k, v in opt_items:
+                start = len(pairs)
+                pairs.extend((f"{question}\n{k}) {v}", self.children[i]["embed_text"]) for i in opt_pools[k])
+                opt_slices.append((k, start, len(pairs)))
             rr_scores = self.reranker.predict(
                 pairs,
                 batch_size=int(self.cfg["reranker"].get("batch_size", 16)),
                 show_progress_bar=False,
             )
+            n_glob = len(candidate_indices)
             scored_candidates = sorted(
-                [(float(s), idx) for s, idx in zip(rr_scores, candidate_indices)],
+                [(float(s), idx) for s, idx in zip(rr_scores[:n_glob], candidate_indices)],
                 key=lambda x: x[0],
                 reverse=True,
             )
+            for k, a, b in opt_slices:
+                opt_scored[k] = sorted(
+                    [(float(s), idx) for s, idx in zip(rr_scores[a:b], opt_pools[k])],
+                    key=lambda x: x[0],
+                    reverse=True,
+                )
         else:
             scored_candidates = [(rrf_scores[idx], idx) for idx in candidate_indices]
+            for k, _ in opt_items:
+                opt_scored[k] = [(opt_fused[k][idx], idx) for idx in opt_pools[k]]
+
+        # Bằng chứng của từng phương án: luôn giữ đoạn tốt nhất, đoạn 2 nếu điểm đủ gần
+        option_evidence: dict[str, list[tuple[float, int]]] = {}
+        n_ev = int(po.get("evidence_per_option", 2))
+        ratio = float(po.get("second_evidence_ratio", 0.5))
+        for k, _ in opt_items:
+            ranked = opt_scored.get(k, [])
+            if not ranked:
+                continue
+            ev = [ranked[0]]
+            for sc, idx in ranked[1:]:
+                if len(ev) >= n_ev:
+                    break
+                if sc >= ratio * ranked[0][0]:
+                    ev.append((sc, idx))
+            option_evidence[k] = ev
 
         top_k_children = int(r_cfg.get("final_top_children", 6))
         picked_indices: list[tuple[float, int]] = scored_candidates[:top_k_children]
         picked_set = {idx for _, idx in picked_indices}
 
         # Option-Coverage Guard cho chế độ so sánh nhiều thực thể
-        if analysis.reasoning_mode == "MULTI_ENTITY_COMPARE":
+        # (khi tìm theo từng phương án thì mỗi phương án đã có bằng chứng riêng — bỏ qua bước này)
+        if analysis.reasoning_mode == "MULTI_ENTITY_COMPARE" and not option_evidence:
             covered_text = " ".join(self.children[idx]["embed_text"].lower() for _, idx in picked_indices)
             for ent in analysis.all_entities:
                 if ent.lower() in covered_text:
@@ -496,7 +620,16 @@ class HybridRetriever:
         reserve_for_cards = 450 if analysis.reasoning_mode == "MULTI_ENTITY_COMPARE" else 0
         main_budget = max_ctx_tok - reserve_for_cards
 
-        for score, idx in picked_indices:
+        if option_evidence:
+            selected_contexts, top_children_out, used_tokens = self._pack_per_option(
+                picked_indices, option_evidence, main_budget
+            )
+            # Thẻ giao thức (protocol card) là parent 1 child: đã có child của nó thì không thêm lại
+            seen_context_keys = {c["context_id"] for c in selected_contexts} | {
+                c["parent_id"] for c in selected_contexts
+            }
+
+        for score, idx in ([] if option_evidence else picked_indices):
             ch = self.children[idx]
             top_children_out.append(
                 {
@@ -579,15 +712,19 @@ class HybridRetriever:
                 )
 
         # Anti-Lost-in-the-Middle (U-shape): đặt #1 ở ĐẦU, #2 ở CUỐI, phần còn lại ở giữa
-        if len(selected_contexts) >= 3:
+        # (tìm theo từng phương án: giữ thứ tự top-1 -> bằng chứng A, B, C, D -> phần còn lại)
+        if option_evidence:
+            ordered = selected_contexts
+        elif len(selected_contexts) >= 3:
             ordered = [selected_contexts[0]] + selected_contexts[2:] + [selected_contexts[1]]
         else:
             ordered = selected_contexts
 
-        context_blocks = [
-            f"=== TÀI LIỆU THAM KHẢO {i} (ID: {c['context_id']}, Điểm liên quan: {c['score']}) ===\n{c['llm_text']}"
-            for i, c in enumerate(ordered, 1)
-        ]
+        def _block_header(i: int, c: dict[str, Any]) -> str:
+            opt_note = f", Liên quan phương án: {', '.join(c['options'])}" if c.get("options") else ""
+            return f"=== TÀI LIỆU THAM KHẢO {i} (ID: {c['context_id']}, Điểm liên quan: {c['score']}{opt_note}) ==="
+
+        context_blocks = [f"{_block_header(i, c)}\n{c['llm_text']}" for i, c in enumerate(ordered, 1)]
         packed_context = "\n\n".join(context_blocks)
         pack_ms = (time.perf_counter() - t_pack) * 1000.0
         total_ms = (time.perf_counter() - t_start) * 1000.0
@@ -606,4 +743,106 @@ class HybridRetriever:
                 "pack_ms": round(pack_ms, 1),
                 "total_retrieval_ms": round(total_ms, 1),
             },
+            per_option=po_reason if option_evidence else None,
+            option_evidence={
+                k: [self.children[idx]["chunk_id"] for _, idx in ev] for k, ev in option_evidence.items()
+            },
         )
+
+    # --------------------------------------------------------------------------
+    # ĐÓNG GÓI NGỮ CẢNH KHI TÌM THEO TỪNG PHƯƠNG ÁN (ngân sách linh hoạt: child thay vì parent)
+    # --------------------------------------------------------------------------
+    def _pack_per_option(
+        self,
+        picked: list[tuple[float, int]],
+        option_evidence: dict[str, list[tuple[float, int]]],
+        budget: int,
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
+        """
+        Thứ tự nạp (đến khi hết ngân sách):
+          top-1 toàn cục (cả parent nếu ngắn) -> bằng chứng số 1 của mọi phương án -> top-2, top-3 toàn cục
+          -> bằng chứng số 2 của mọi phương án -> phần còn lại của top toàn cục.
+        Mọi thứ trừ top-1 đưa vào ở mức child (~250 token) để chứa được 6-8 chủ đề trong ngân sách.
+        Thứ tự in ra: top-1, rồi bằng chứng theo thứ tự phương án A, B, C, D, rồi phần còn lại.
+        """
+        po = getattr(self, "per_option_cfg", PER_OPTION_DEFAULTS)
+        items: list[tuple[float, int, str | None]] = []  # (điểm, chỉ số child, phương án | None)
+        if picked:
+            items.append((picked[0][0], picked[0][1], None))
+        max_ev = max((len(v) for v in option_evidence.values()), default=0)
+        for rnd in range(max_ev):
+            for k, ev in option_evidence.items():
+                if rnd < len(ev):
+                    items.append((ev[rnd][0], ev[rnd][1], k))
+            if rnd == 0:
+                items.extend((sc, idx, None) for sc, idx in picked[1:3])
+        items.extend((sc, idx, None) for sc, idx in picked[3:])
+
+        contexts: list[dict[str, Any]] = []
+        by_chunk: dict[str, dict[str, Any]] = {}
+        parent_ctx: dict[str, dict[str, Any]] = {}  # parent đã nạp nguyên -> context
+        top_children_out: list[dict[str, Any]] = []
+        used = 0
+
+        def _tag(ctx: dict[str, Any], opt: str | None, score: float) -> None:
+            if opt and opt not in ctx["options"]:
+                ctx["options"].append(opt)
+            ctx["score"] = round(max(ctx["score"], score), 4)
+
+        for n, (score, idx, opt) in enumerate(items):
+            ch = self.children[idx]
+            existing = parent_ctx.get(ch["parent_id"]) or by_chunk.get(ch["chunk_id"])
+            if existing is not None:
+                _tag(existing, opt, score)
+                continue
+            as_parent = False
+            text, tok = ch["llm_text"], est_tokens(ch["llm_text"])
+            if n == 0 and opt is None:
+                parent = self.parents_map[ch["parent_id"]]
+                p_tok = est_tokens(parent["llm_text"])
+                if p_tok <= int(po.get("top1_parent_max_tokens", 700)):
+                    as_parent, text, tok = True, parent["llm_text"], p_tok
+            if used + tok > budget and contexts:
+                continue
+            used += tok
+            src = self.parents_map[ch["parent_id"]] if as_parent else ch
+            ctx = {
+                "context_id": ch["parent_id"] if as_parent else ch["chunk_id"],
+                "parent_id": ch["parent_id"],
+                "section_path": src["section_path"],
+                "book_pages": src["book_pages"],
+                "score": round(score, 4),
+                "tokens_est": tok,
+                "llm_text": text,
+                "options": [opt] if opt else [],
+                "is_parent": as_parent,
+                "_order": n,
+            }
+            contexts.append(ctx)
+            if as_parent:
+                parent_ctx[ch["parent_id"]] = ctx
+            else:
+                by_chunk[ch["chunk_id"]] = ctx
+            top_children_out.append(
+                {
+                    "chunk_id": ch["chunk_id"],
+                    "parent_id": ch["parent_id"],
+                    "chunk_type": ch["chunk_type"],
+                    "section_path": ch["section_path"],
+                    "book_pages": ch["book_pages"],
+                    "score": round(score, 4),
+                    "for_option": opt,
+                }
+            )
+
+        # Thứ tự in: top-1 -> nhóm theo phương án (A, B, C, D) -> phần còn lại
+        opt_rank = {k: i for i, k in enumerate(option_evidence)}
+        first = contexts[:1]
+        rest = sorted(
+            contexts[1:],
+            key=lambda c: (min((opt_rank[o] for o in c["options"]), default=len(opt_rank)), c["_order"]),
+        )
+        ordered = first + rest
+        for c in ordered:
+            c.pop("_order", None)
+        return ordered, top_children_out, used

@@ -37,6 +37,18 @@ retrieval:
   final_top_children: 6
   max_context_tokens: 3200
   large_table_parent_threshold: 900
+  # Tìm theo từng phương án (câu chọn nhiều / "phát biểu nào đúng-sai" / phủ định / so sánh nhiều thực thể):
+  # mỗi phương án 1 truy vấn + reranker chấm riêng + giữ 1-2 đoạn bằng chứng (child ~250 token).
+  # Câu tra cứu thường không bị ảnh hưởng. Tắt nhanh để so sánh: biến môi trường RAG_PER_OPTION=0
+  per_option:
+    enabled: true
+    triggers: [multi_select, statement, negated, long_options, compare]
+    long_option_words: 8
+    search_top_k: 10
+    rerank_top_k: 5
+    evidence_per_option: 2
+    second_evidence_ratio: 0.5
+    top1_parent_max_tokens: 700
 
 llm:
   # Backend hỗ trợ: "ollama" | "hf_local" | "openai_compatible"

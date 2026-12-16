@@ -469,7 +469,8 @@ class AI4IndustryRAGPipeline:
         self.P.maybe_reload()
 
         # Bước 1: 5-Stage Hybrid Retrieval + Rerank + Context Packing (tìm theo text câu hỏi)
-        ret: RetrievalResult = self.retriever.retrieve(question, options)
+        # answer_format do người dùng chọn được truyền xuống để bước tìm kiếm biết câu chọn nhiều
+        ret: RetrievalResult = self.retriever.retrieve(question, options, answer_format)
         effective_format = answer_format or ret.analysis.answer_format
         retrieved_pages = sorted(
             {p for ctx in ret.selected_contexts for p in ctx.get("book_pages", [])}
@@ -482,6 +483,8 @@ class AI4IndustryRAGPipeline:
             "is_negated": ret.analysis.is_negated,
             "images": len(images or []),
             "retrieved_pages": retrieved_pages,
+            "per_option": getattr(ret, "per_option", None),
+            "option_evidence": getattr(ret, "option_evidence", {}),
         })
         warnings: list[str] = []
         llm_images: list[bytes] | None = None
