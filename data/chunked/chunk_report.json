@@ -16,10 +16,10 @@
   },
   "child_embed_token_stats": {
     "min": 41,
-    "median": 247,
-    "p95": 390,
+    "median": 248,
+    "p95": 403,
     "max": 643,
-    "over_600": 2
+    "over_600": 6
   },
   "corrections_coverage": {
     "expected_substantive_p16_269": 15,
@@ -45,5 +45,10 @@
     "orphan_children": 0,
     "formulas_in_bank": 18,
     "protocol_cards_in_matrix": 12
+  },
+  "figure_context_stats": {
+    "figures": 127,
+    "with_mention_context": 114,
+    "with_adjacent_fallback": 13
   }
 }

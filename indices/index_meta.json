@@ -4,7 +4,7 @@
   "num_children": 791,
   "faiss_index_type": "IndexFlatIP (L2-normalized exact cosine)",
   "build_device": "cuda",
-  "embed_seconds": 8.2,
-  "bm25_seconds": 0.41,
-  "total_seconds": 68.16
+  "embed_seconds": 13.23,
+  "bm25_seconds": 0.37,
+  "total_seconds": 85.11
 }

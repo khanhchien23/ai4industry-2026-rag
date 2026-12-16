@@ -735,27 +735,111 @@ def match_corrections(
     return matched
 
 
-def find_figure_context_sentences(units: list[dict[str, Any]], fig_idx: int) -> str:
+# ------------------------------------------------------------------------------
+# NGỮ CẢNH CHO CHUNK HÌNH: tìm câu văn nhắc "Hình X.Y" ở BẤT KỲ đâu trong sách
+# ------------------------------------------------------------------------------
+FIG_CONTEXT_MAX_SENTS = 2
+FIG_CONTEXT_MAX_WORDS = 70  # mỗi câu ngữ cảnh tối đa ~70 từ (cắt bớt câu quá dài)
+
+# "Hình 2.3", "hình 2.3a", "Hình 2.3 và 2.4", "Hình 4.1, 4.2", "Hình 2.5–2.7".
+# (?![\d]) chặn khớp nhầm "Hình 2.2" vào "Hình 2.22".
+_FIG_LIST_RE = re.compile(
+    r"[Hh]ình\s+(\d+\.\d+)[a-z]?(?!\d)((?:\s*(?:,|và|hoặc|đến|tới|–|-)\s*\d+\.\d+[a-z]?(?!\d))*)"
+)
+_FIG_NUM_RE = re.compile(r"(\d+)\.(\d+)")
+
+
+def figure_number(caption: str) -> str | None:
+    """'**[Sơ đồ] Hình 2.22: Phương pháp TDMA**' -> '2.22' (None nếu hình không đánh số)."""
+    m = re.search(r"Hình\s+(\d+\.\d+)(?!\d)", caption)
+    return m.group(1) if m else None
+
+
+def extract_figure_refs(sentence: str) -> set[str]:
+    """Các số hình được câu văn nhắc tới (mở rộng cả dạng liệt kê / khoảng 'Hình 2.5–2.7')."""
+    refs: set[str] = set()
+    for m in _FIG_LIST_RE.finditer(sentence):
+        first, tail = m.group(1), m.group(2) or ""
+        refs.add(first)
+        prev = first
+        for sep_m in re.finditer(r"(,|và|hoặc|đến|tới|–|-)\s*(\d+\.\d+)", tail):
+            sep, num = sep_m.group(1), sep_m.group(2)
+            pa, pb = map(int, _FIG_NUM_RE.match(prev).groups())
+            na, nb = map(int, _FIG_NUM_RE.match(num).groups())
+            if sep in ("–", "-", "đến", "tới") and pa == na and 0 < nb - pb <= 10:
+                refs.update(f"{na}.{k}" for k in range(pb + 1, nb))
+            refs.add(num)
+            prev = num
+    return refs
+
+
+def _clip_words(text: str, max_words: int = FIG_CONTEXT_MAX_WORDS) -> str:
+    words = text.split()
+    return text if len(words) <= max_words else " ".join(words[:max_words]) + " …"
+
+
+def build_sentence_index(section_units: list[list[list[dict[str, Any]]]]) -> dict[str, list[dict[str, Any]]]:
     """
-    Với khối `figure` (VD: Hình 4.11), tìm tối đa 1–2 câu ngữ cảnh kề cận (unit ngay trước/sau)
-    có nhắc tên `Hình X.Y` để kẹp vào chunk hình vẽ, giúp nối ngữ nghĩa chữ <-> hình.
+    Chỉ mục toàn sách: số hình -> các câu văn (narrative) nhắc tới hình đó, kèm vị trí
+    (section, parent, unit) để ưu tiên câu ở gần hình nhất.
+    section_units[sec_idx][part_idx] = danh sách unit của parent đó.
     """
-    fig_cap = units[fig_idx].get("caption", "")
-    m_fig = re.search(r"Hình\s+\d+\.\d+", fig_cap)
-    if not m_fig:
-        return ""
-    fig_ref = m_fig.group(0)
-    picked: list[str] = []
-    for neighbor_idx in (fig_idx - 1, fig_idx + 1):
-        if 0 <= neighbor_idx < len(units) and units[neighbor_idx]["type"] == "narrative":
-            for sent in split_sentences_vi(units[neighbor_idx]["text"]):
-                if fig_ref.lower() in sent.lower():
-                    picked.append(sent)
-                    if len(picked) >= 2:
-                        break
-        if len(picked) >= 2:
-            break
-    return " ".join(picked)
+    index: dict[str, list[dict[str, Any]]] = {}
+    for sec_idx, parts in enumerate(section_units):
+        for part_idx, units in enumerate(parts):
+            for u_idx, u in enumerate(units):
+                if u["type"] != "narrative":
+                    continue
+                for s_idx, sent in enumerate(split_sentences_vi(u["text"])):
+                    for ref in extract_figure_refs(sent):
+                        index.setdefault(ref, []).append(
+                            {"sec": sec_idx, "part": part_idx, "unit": u_idx, "sent_idx": s_idx, "text": sent}
+                        )
+    return index
+
+
+def find_figure_context(
+    fig_caption: str,
+    loc: tuple[int, int, int],
+    sentence_index: dict[str, list[dict[str, Any]]],
+    parent_units: list[dict[str, Any]],
+) -> tuple[str, str]:
+    """
+    Trả (nhãn, câu ngữ cảnh) cho 1 chunk hình.
+    1) Câu nhắc đúng "Hình X.Y" — ưu tiên: cùng parent (gần hình nhất) > cùng mục > nơi khác trong sách.
+    2) Hình không được nhắc ở đâu (hoặc không đánh số): lấy câu văn liền kề trong cùng parent
+       (câu cuối của đoạn ngay trước, hoặc câu đầu của đoạn ngay sau) để nối nghĩa chữ <-> hình.
+    """
+    sec_idx, part_idx, u_idx = loc
+    num = figure_number(fig_caption)
+    if num and sentence_index.get(num):
+        def rank(c: dict[str, Any]) -> tuple:
+            same_parent = c["sec"] == sec_idx and c["part"] == part_idx
+            same_sec = c["sec"] == sec_idx
+            return (
+                0 if same_parent else 1 if same_sec else 2,
+                abs(c["unit"] - u_idx) if same_parent else abs(c["part"] - part_idx) if same_sec
+                else abs(c["sec"] - sec_idx),
+                0 if c["unit"] <= u_idx else 1,  # cùng khoảng cách: ưu tiên đoạn đứng TRƯỚC hình
+                c["sent_idx"],
+            )
+
+        picked: list[str] = []
+        for c in sorted(sentence_index[num], key=rank):
+            if c["text"] not in picked:
+                picked.append(c["text"])
+            if len(picked) >= FIG_CONTEXT_MAX_SENTS:
+                break
+        return "Ngữ cảnh liên quan trong bài", " ".join(_clip_words(t) for t in picked)
+
+    # Không có câu nào nhắc tới hình -> câu văn liền kề trong cùng parent
+    for step in range(1, len(parent_units)):
+        for idx, take_last in ((u_idx - step, True), (u_idx + step, False)):
+            if 0 <= idx < len(parent_units) and parent_units[idx]["type"] == "narrative":
+                sents = split_sentences_vi(parent_units[idx]["text"])
+                if sents:
+                    return "Đoạn văn liền kề trong bài", _clip_words(sents[-1] if take_last else sents[0])
+    return "", ""
 
 
 # ==============================================================================
@@ -810,15 +894,19 @@ def build_parents_and_children() -> dict[str, Any]:
     ]
 
     leaf_sections = parse_leaf_sections(md_text)
+    # Lượt 1: tách unit + parent cho toàn sách -> chỉ mục câu nhắc "Hình X.Y" (dùng cho chunk hình)
+    section_units: list[list[list[dict[str, Any]]]] = []
+    for sec in leaf_sections:
+        section_units.append(split_units_into_parents(sec, classify_and_group_blocks(sec["blocks"])))
+    sentence_index = build_sentence_index(section_units)
 
     parents: list[dict[str, Any]] = []
     children: list[dict[str, Any]] = []
     parent_seq = 0
     child_seq = 0
 
-    for sec in leaf_sections:
-        units = classify_and_group_blocks(sec["blocks"])
-        parent_groups = split_units_into_parents(sec, units)
+    for sec_idx, sec in enumerate(leaf_sections):
+        parent_groups = section_units[sec_idx]
 
         for part_idx, p_units in enumerate(parent_groups, 1):
             parent_seq += 1
@@ -988,8 +1076,10 @@ def build_parents_and_children() -> dict[str, Any]:
                         )
 
                 elif utype == "figure":
-                    ctx_sents = find_figure_context_sentences(p_units, u_idx)
-                    full_fig = f"{u['text']}\n\nNgữ cảnh liên quan trong bài: {ctx_sents}" if ctx_sents else u["text"]
+                    ctx_label, ctx_sents = find_figure_context(
+                        u.get("caption", ""), (sec_idx, part_idx - 1, u_idx), sentence_index, p_units
+                    )
+                    full_fig = f"{u['text']}\n\n{ctx_label}: {ctx_sents}" if ctx_sents else u["text"]
                     c_entities = extract_entities(full_fig, sec["section_path"])
                     c_corrs = match_corrections(u["pdf_pages"], full_fig, substantive_corrs)
                     embed_t, bm25_t, llm_t = build_tri_view(
