@@ -138,7 +138,8 @@ Số liệu này chỉ để so sánh tốc độ, không phản ánh độ chí
 
 ```bash
 docker network create tunnel-net     # chỉ khi máy chưa có network này (server BTC đã có sẵn)
-docker compose up -d                 # image khanhchien/ai4industry-rag:v4, GPU 0
+docker compose pull                  # tải image khanhchien/ai4industry-rag:v5
+docker compose up -d                 # GPU 0
 docker compose logs -f               # chờ dòng "SẴN SÀNG"
 curl http://localhost:9005/health    # "status": "ready"
 ```

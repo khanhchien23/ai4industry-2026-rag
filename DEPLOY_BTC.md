@@ -21,7 +21,8 @@ docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
 ## 2. Khởi chạy
 
 ```bash
-docker compose up -d          # tải image khanhchien/ai4industry-rag:v4 và khởi động (GPU 0)
+docker compose pull          # tải image khanhchien/ai4industry-rag:v5
+docker compose up -d          # khởi động (GPU 0)
 docker compose logs -f        # theo dõi quá trình tải model / khởi động
 ```
 - Container tham gia network ngoài `tunnel-net` (alias `haui-hypernova-ai4i-9005`); network này phải có sẵn

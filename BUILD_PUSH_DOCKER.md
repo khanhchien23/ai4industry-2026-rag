@@ -1,6 +1,10 @@
-# Build & push image Docker v4 (dành cho người giữ tài khoản Docker Hub `khanhchien`)
+# Build & push image Docker v5 (dành cho người giữ tài khoản Docker Hub `khanhchien`)
 
-So với v3, bản v4 có thêm:
+> **Trạng thái:** `khanhchien/ai4industry-rag:v5` (= `latest`, push 16/12/2026) đã khớp code `main` mới nhất.
+> **Không cần build lại** trừ khi `main` có code mới. Khi build bản sau, kiểm tra Docker Hub trước và dùng
+> **tag mới chưa tồn tại** (vd `v6`), rồi sửa `image:` trong `docker-compose.yml` cho khớp. Không ghi đè tag cũ.
+
+So với các bản trước (v1–v4), bản v5 có thêm:
 - Truy xuất theo từng phương án.
 - Câu tính toán nhanh hơn: CRC, nhồi bit và parity giải thẳng; kết quả Python khớp đúng 1 phương án thì trả lời luôn.
 - Chấm xác suất có tái dùng KV-cache.
@@ -8,37 +12,38 @@ So với v3, bản v4 có thêm:
 - docker-compose có network `tunnel-net` và chọn GPU bằng `GPU_ID`.
 - Dockerfile **khóa đúng phiên bản thư viện đã test**, ví dụ `transformers==5.27.1`.
 
-Model **không** nằm trong image: tải ở lần chạy đầu. Volume `hf_cache` của v3 dùng lại được, không phải tải lại.
+Model **không** nằm trong image: tải ở lần chạy đầu. Volume `hf_cache` của các bản trước dùng lại được, không phải tải lại.
 
 ## 1. Lấy code
 ```bash
 git checkout main
 git pull origin main
 ```
-`docker-compose.yml` đã trỏ sẵn tới `khanhchien/ai4industry-rag:v4`.
+`docker-compose.yml` đã trỏ sẵn tới `khanhchien/ai4industry-rag:v5`.
 
 ## 2. Build
 ```bash
-docker build -t khanhchien/ai4industry-rag:v4 -t khanhchien/ai4industry-rag:latest .
+docker build -t khanhchien/ai4industry-rag:v5 -t khanhchien/ai4industry-rag:latest .
 ```
 
 ## 3. Kiểm tra nhanh image (không cần GPU)
 ```bash
-docker run --rm khanhchien/ai4industry-rag:v4 python -c "import fitz, PIL, transformers, src.app.server, src.reasoning.fast_calc; print('OK', transformers.__version__)"
+docker run --rm khanhchien/ai4industry-rag:v5 python -c "import fitz, PIL, transformers, src.app.server, src.reasoning.fast_calc; print('OK', transformers.__version__)"
 ```
 Lệnh phải in ra `OK 5.27.1`. Nếu báo lỗi không tìm thấy `fast_calc`, nghĩa là chưa pull đúng code.
 
 ## 4. Push
 ```bash
 docker login -u khanhchien            # dùng Access Token của Docker Hub thay cho mật khẩu
-docker push khanhchien/ai4industry-rag:v4
+docker push khanhchien/ai4industry-rag:v5
 docker push khanhchien/ai4industry-rag:latest
 ```
 Windows PowerShell dùng đúng các lệnh trên.
 
 ## 5. Thử như BTC (máy có GPU ≥ 14 GB, ví dụ server nhóm)
 ```bash
-docker compose down                    # tắt container v3 cũ nếu đang chạy
+docker compose down                    # tắt container bản cũ nếu đang chạy
+docker compose pull                    # BẮT BUỘC: tải đúng image mới (Docker không tự tải lại tag đã có trên máy)
 docker network create tunnel-net       # chỉ cần trên máy test; server BTC đã có sẵn network này
 docker compose up -d                   # GPU 0; muốn dùng GPU khác: GPU_ID=1 docker compose up -d
 docker compose logs -f                 # chờ dòng "SẴN SÀNG"
