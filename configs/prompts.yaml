@@ -246,7 +246,7 @@ format_logprob:
     ⚠️ Đề hỏi phương án KHÔNG ĐÚNG / SAI / NGOẠI TRỪ: hãy chọn phương án SAI theo sách.
   # Biến: true_label, false_label, option_lines
   multi_select: |-
-    Định dạng: CHỌN NHIỀU ĐÁP ÁN. Đánh giá TỪNG phương án là ${true_label} hay ${false_label} theo sách, mỗi dòng một phương án:
+    Định dạng: CHỌN NHIỀU ĐÁP ÁN. Đối chiếu câu hỏi trên (chú ý từ phủ định KHÔNG/SAI/NGOẠI TRỪ nếu có) với tài liệu, đánh giá TỪNG phương án có ĐƯỢC CHỌN làm đáp án hay không (${true_label} = chọn làm đáp án; ${false_label} = không chọn), mỗi dòng một phương án:
     ${option_lines}
   # Một dòng trong ${option_lines}. Biến: key, true_label, false_label
   multi_select_line: "${key}: ${true_label}/${false_label}"

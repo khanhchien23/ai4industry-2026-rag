@@ -816,8 +816,10 @@ class AI4IndustryRAGPipeline:
             ]
             step_probs, ms = self._score("cham_xac_suat_chon_nhieu", messages, steps, images=images)
             llm_ms += ms
-            # Câu phủ định ("những phát biểu nào KHÔNG đúng") -> chọn các phương án bị đánh giá Sai
-            target = FALSE_LABEL if is_negated else TRUE_LABEL
+            # Prompt multi_select đã định nghĩa rõ: Đúng = chọn phương án làm đáp án của câu hỏi
+            # (kể cả câu phủ định như "KHÔNG thuộc", "KHÔNG đúng"), Sai = không chọn.
+            # Không đảo ngược theo is_negated để tránh lỗi phủ định kép (double negation).
+            target = TRUE_LABEL
             per_opt = {k: sp[target] for k, sp in zip(keys, step_probs)}
             chosen = sorted(k for k, p in per_opt.items() if p >= 0.5)
             if not chosen:
