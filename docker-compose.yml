@@ -2,6 +2,8 @@
 #
 # Chạy:            docker compose up -d
 # Theo dõi:        docker compose logs -f
+# Chọn GPU:        GPU_ID=1 docker compose up -d   (mặc định GPU 0)
+# Network:         dùng network ngoài `tunnel-net` của BTC (nếu chạy thử trên máy khác: docker network create tunnel-net)
 # Kiểm tra:        curl http://localhost:9005/health   (chờ "status": "ready")
 # Giao diện web:   http://<địa-chỉ-server>:9005
 #
@@ -15,6 +17,11 @@ services:
     container_name: ai4industry-rag-9005
     restart: unless-stopped
     ipc: host
+    networks:
+      default: {}
+      tunnel-net:
+        aliases:
+          - haui-hypernova-ai4i-9005
     ports:
       - "9005:9005"
     environment:
@@ -32,7 +39,7 @@ services:
         reservations:
           devices:
             - driver: nvidia
-              count: 1
+              device_ids: ["${GPU_ID:-0}"]   # mặc định dùng GPU 0
               capabilities: [gpu]
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:9005/health | grep -q '\"ready\"' || exit 1"]
@@ -41,6 +48,11 @@ services:
       retries: 40
       # Lần đầu phải tải ~14 GB model + nạp lên GPU + warm-up: cho tối đa 20 phút trước khi tính "unhealthy"
       start_period: 1200s
+
+networks:
+  tunnel-net:
+    external: true
+    name: tunnel-net
 
 volumes:
   hf_cache:
