@@ -46,9 +46,18 @@ retrieval:
     long_option_words: 8
     search_top_k: 10
     rerank_top_k: 5
+    global_rerank_candidates: 15   # ứng viên toàn cục khi đã tìm theo từng phương án (reranker là bước chậm nhất)
     evidence_per_option: 2
     second_evidence_ratio: 0.5
     top1_parent_max_tokens: 700
+  calc_rerank_candidates: 12       # câu tính toán chỉ dùng 2-3 đoạn đầu
+  # Câu tra cứu đơn: ít ứng viên rerank hơn; reranker chắc chắn ở top-1 thì dùng ngữ cảnh ngắn (LLM đọc ít token hơn).
+  # Tắt nhanh: RAG_FAST_LOOKUP=0
+  fast_lookup:
+    enabled: true
+    rerank_candidates: 15
+    min_top_score: 0.8
+    max_context_tokens: 1800
 
 llm:
   # Backend hỗ trợ: "ollama" | "hf_local" | "openai_compatible"
@@ -59,12 +68,20 @@ llm:
   max_new_tokens: 512
   enable_thinking: false
   timeout_seconds: 60
+  score_kv_cache: true     # chấm chọn nhiều đọc prompt 1 lần (nhanh ~3 lần); tắt nhanh: RAG_SCORE_KV_CACHE=0
 
 reasoning:
   enable_python_sandbox: true
   python_timeout_seconds: 2.0
   enable_self_consistency_on_low_conf: false
   hard_watchdog_seconds: 75
+  # Tốc độ câu tính toán: dạng bit giải thẳng; kết quả Python khớp đúng 1 phương án thì trả lời luôn (bỏ lượt chấm)
+  calc_time_budget_seconds: 7.0     # ngân sách cho câu tính toán
+  calc_context_tokens: 900          # bước viết mã chỉ đọc công thức + ~900 token bằng chứng (thay vì ~3400)
+  calc_code_max_tokens: 180
+  calc_repair_before_seconds: 4.0   # chỉ sửa mã lỗi khi còn sớm
+  calc_direct_match: true   # KQ Python khớp đúng 1 phương án -> trả lời luôn (env RAG_CALC_DIRECT=0 để tắt)
+  auto_time_budget_seconds: 7.0     # chế độ auto: chỉ phân tích lại nếu còn đủ thời gian trong ngân sách
 
 # Prompt gửi cho LLM nằm trong file riêng (sửa prompt không cần sửa code).
 # Biến môi trường ghi đè: RAG_PROMPTS_PATH, RAG_PROMPTS_HOT_RELOAD, RAG_DEBUG_PROMPTS, RAG_DEBUG_PROMPTS_DIR

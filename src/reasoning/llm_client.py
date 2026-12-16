@@ -80,6 +80,12 @@ class LLMClient:
         # Giới hạn số điểm ảnh mỗi ảnh đưa vào model (Qwen3.5: ~32x32 px = 1 token ảnh)
         self.vision_max_pixels = int(llm_cfg.get("vision_max_pixels", 1024 * 768))
         self.active_precision: str = self.backend
+        # Chấm nhiều bước (chọn nhiều: A: B: C: D:) dùng lại KV-cache: đọc prompt 1 lần thay vì N lần.
+        # Tắt bằng llm.score_kv_cache: false hoặc RAG_SCORE_KV_CACHE=0 (khi đó chạy lại cả prompt mỗi bước như cũ).
+        env_kv = os.getenv("RAG_SCORE_KV_CACHE", "").strip().lower()
+        self.score_kv_cache = (env_kv in ("1", "true", "yes", "on")) if env_kv else bool(llm_cfg.get("score_kv_cache", True))
+        self.last_prompt_tokens: int | None = None
+        self.last_score_method: str = ""
 
         if self.backend == "hf_local":
             self._init_hf_local()
@@ -533,6 +539,62 @@ class LLMClient:
                 self._logits_to_keep_ok = False  # model cũ không hỗ trợ tham số này
         return self._hf_model(**enc, use_cache=False).logits[0, -1].float()
 
+    def _step_probs(self, logits: Any, candidates: list[str]) -> dict[str, float]:
+        import torch
+
+        cand_ids = self._candidate_token_ids(candidates)
+        logprobs = torch.log_softmax(logits, dim=-1)
+        cand_scores = torch.stack([torch.logsumexp(logprobs[ids], dim=0) for ids in cand_ids.values()])
+        probs = torch.softmax(cand_scores, dim=0).tolist()
+        return {c: round(float(p), 4) for c, p in zip(cand_ids.keys(), probs)}
+
+    def _score_choices_kv(self, messages: list[dict[str, Any]], steps: list[tuple[str, list[str]]]) -> list[dict[str, float]]:
+        """
+        Như score_choices nhưng chỉ đọc prompt dài 1 lần: các bước sau chỉ đưa thêm vài token mới vào model
+        cùng KV-cache. Token của mỗi bước lấy từ việc mã hóa lại TOÀN BỘ chuỗi (giống hệt cách cũ); nếu phần đầu
+        không trùng với phần đã có trong cache (hiếm, do ghép token ở ranh giới) thì đọc lại cả chuỗi cho bước đó.
+        """
+        import torch
+
+        model = self._hf_model
+        assistant_so_far = steps[0][0]
+        enc = self._build_hf_inputs(messages, assistant_prefix=assistant_so_far, enable_thinking=False)
+        cur_ids = enc["input_ids"]
+        self.last_prompt_tokens = int(cur_ids.shape[1])
+        results: list[dict[str, float]] = []
+        with torch.inference_mode():
+            out = model(**enc, use_cache=True, logits_to_keep=1)
+            past = out.past_key_values
+            probs = self._step_probs(out.logits[0, -1].float(), steps[0][1])
+            results.append(probs)
+            for prefix, candidates in steps[1:]:
+                best = max(probs, key=probs.get)
+                assistant_so_far += " " + best + prefix
+                new_enc = self._build_hf_inputs(messages, assistant_prefix=assistant_so_far, enable_thinking=False)
+                new_ids = new_enc["input_ids"]
+                n_old = int(cur_ids.shape[1])
+                if new_ids.shape[1] > n_old and torch.equal(new_ids[:, :n_old], cur_ids):
+                    delta = new_ids[:, n_old:]
+                    pos = torch.arange(n_old, new_ids.shape[1], device=new_ids.device)
+                    # position_ids tường minh: Qwen3.5 giữ `rope_deltas` từ lần generate() trước và khi đó
+                    # tự suy vị trí từ attention_mask (dài cả chuỗi, không phải phần delta) -> lệch kích thước.
+                    out = model(
+                        input_ids=delta,
+                        attention_mask=torch.ones_like(new_ids),
+                        position_ids=pos.unsqueeze(0),
+                        past_key_values=past,
+                        use_cache=True,
+                        cache_position=pos,
+                        logits_to_keep=1,
+                    )
+                else:
+                    out = model(**new_enc, use_cache=True, logits_to_keep=1)
+                past = out.past_key_values
+                cur_ids = new_ids
+                probs = self._step_probs(out.logits[0, -1].float(), candidates)
+                results.append(probs)
+        return results
+
     def score_choices(
         self,
         messages: list[dict[str, str]],
@@ -557,6 +619,19 @@ class LLMClient:
             raise RuntimeError(f"Backend '{self.backend}' không hỗ trợ chấm logprob.")
 
         t0 = time.perf_counter()
+        if self.score_kv_cache and len(steps) > 1 and not images:
+            try:
+                results = self._score_choices_kv(messages, steps)
+                self.last_score_method = "kv_cache"
+                return results, round((time.perf_counter() - t0) * 1000.0, 1)
+            except Exception as exc:  # an toàn: quay về cách chạy lại cả prompt từng bước
+                self.last_score_method = f"full_fallback:{type(exc).__name__}"
+                self.last_score_error = f"{type(exc).__name__}: {exc}"[:500]
+                if isinstance(exc, torch.OutOfMemoryError) and torch.cuda.is_available():
+                    torch.cuda.empty_cache()  # giải phóng phần KV dở dang trước khi chạy lại cả prompt
+                # giữ nguyên t0: thời gian báo cáo gồm cả lần thử KV thất bại (đo trung thực)
+        else:
+            self.last_score_method = "full"
         assistant_so_far = ""
         results: list[dict[str, float]] = []
         for prefix, candidates in steps:
@@ -565,6 +640,7 @@ class LLMClient:
             enc = self._build_hf_inputs(
                 messages, assistant_prefix=assistant_so_far, images=images, enable_thinking=False
             )
+            self.last_prompt_tokens = int(enc["input_ids"].shape[1])
             with torch.inference_mode():
                 logits = self._last_token_logits(enc)
             logprobs = torch.log_softmax(logits, dim=-1)

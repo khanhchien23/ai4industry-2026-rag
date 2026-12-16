@@ -76,8 +76,12 @@ system:
     3. BẮT BUỘC khai báo & gán giá trị số cụ thể lấy từ đề bài cho TẤT CẢ các biến trước khi tính (tuyệt đối không dùng biến chưa khai báo như `n_slaves` hay `n_err`).
     4. Bắt buộc gán kết quả cuối cùng vào biến `result` và `print(result)`.
     5. Tuân thủ đúng quy ước đơn vị trong tài liệu (ví dụ: 1 kbit/s = 1000 bit/s hay 1024, quy đổi ms/µs/s, byte = 8 bit).
-    6. Chỉ trả về DUY NHẤT JSON ngắn gọn có đúng 1 trường `python_code` (không giải thích dài dòng):
-       {"python_code": "..."}
+    6. Mã NGẮN: tối đa 6 dòng, KHÔNG viết chú thích (#), KHÔNG giải thích. Dòng cuối luôn là `result = ...`.
+    7. Chỉ trả về DUY NHẤT một khối mã:
+       ```python
+       ...
+       result = ...
+       ```
 
   # Câu tính toán, bước B3 dự phòng (sinh JSON đối chiếu kết quả). Biến: (không có)
   path_b_verdict: |-
@@ -147,8 +151,8 @@ user:
     ### CÁC PHƯƠNG ÁN (để biết đơn vị cần xuất)
     ${options}
 
-    Hãy viết đoạn mã Python ngắn nhất có thể (chỉ vài dòng), gán kết quả vào `result` và `print(result)`.
-    Trả về JSON: {"python_code": "..."}
+    Viết mã Python ngắn nhất (tối đa 6 dòng, không chú thích, không import), dòng cuối `result = ...`.
+    Chỉ trả về một khối ```python ... ```.
 
   # Gửi khi mã Python lần đầu chạy lỗi. Biến: error, code
   calc_repair: |-
@@ -157,7 +161,7 @@ user:
     ```python
     ${code}
     ```
-    Sửa thật ngắn, không dùng `import`, gán `result`. Trả JSON: {"python_code": "..."}
+    Sửa thật ngắn, không dùng `import`, không chú thích, dòng cuối `result = ...`. Chỉ trả về một khối ```python ... ```.
 
   # Biến: context, images_note, question, options, formula_used, code, python_result, format_instruction
   calc_logprob: |-

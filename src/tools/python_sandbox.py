@@ -314,7 +314,14 @@ _SUBPROCESS_RUNNER = textwrap.dedent(
         with redirect_stdout(buf):
             exec(compile(user_code, "<sandbox>", "exec"), env, env)
         raw_res = env.get("result", None)
-        if isinstance(raw_res, (int, float, str, bool, list, dict)) or raw_res is None:
+        if raw_res is None and buf.getvalue().strip():
+            # Mã chỉ print mà quên gán `result` -> lấy dòng in cuối cùng làm kết quả
+            last = buf.getvalue().strip().splitlines()[-1].strip()
+            try:
+                raw_res = float(last) if any(ch in last for ch in ".eE") else int(last)
+            except ValueError:
+                raw_res = last
+        if isinstance(raw_res, (int, float, str, bool, list, tuple, dict)) or raw_res is None:
             res_out = raw_res
         else:
             res_out = str(raw_res)

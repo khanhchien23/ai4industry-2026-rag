@@ -20,6 +20,7 @@ Cơ chế phòng vệ thi đấu (Competition Guardrails):
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from dataclasses import dataclass, field
@@ -28,9 +29,10 @@ from typing import Any
 
 import yaml
 
+from src.reasoning import fast_calc
 from src.reasoning.llm_client import IMAGE_SLOT, LLMClient
 from src.reasoning.prompts import PromptBook, PromptTracer, get_default_prompts, load_prompts
-from src.retrieval.retriever import HybridRetriever, RetrievalResult
+from src.retrieval.retriever import HybridRetriever, RetrievalResult, est_tokens
 from src.tools.python_sandbox import SandboxResult, execute_python_sandbox
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -65,6 +67,25 @@ def normalize_think_mode(value: Any) -> str:
 # ==============================================================================
 # DATA STRUCTURES
 # ==============================================================================
+# Bước B1 viết mã: mồi sẵn khối ```python để model vào thẳng mã (không bọc JSON, không escape \n),
+# và dừng ngay khi đóng khối — tránh sinh thêm giải thích tới hết giờ.
+CODE_PREFIX = "```python\n"
+CODE_STOP_RE = r"\A```python\n[\s\S]*?```"
+
+
+def extract_calc_code(text: str) -> tuple[dict[str, Any], str]:
+    """Lấy mã Python từ câu trả lời B1: khối ```python (mặc định) hoặc JSON {"python_code": ...} (backend cũ)."""
+    raw = (text or "").strip()
+    if '"python_code"' in raw:
+        obj = extract_json_object(raw) or {}
+        if obj.get("python_code"):
+            return obj, str(obj["python_code"]).strip()
+    m = re.search(r"```(?:python|py)?\s*\n([\s\S]*?)(?:```|\Z)", raw)
+    code = m.group(1) if m else raw
+    return {}, code.strip()
+
+
+
 @dataclass
 class RAGAnswer:
     question: str
@@ -92,6 +113,8 @@ class RAGAnswer:
     think_mode: str = "fast"      # chế độ được yêu cầu: fast | auto | think | deep
     think_escalated: bool = False # chế độ auto: có phải phân tích lại vì độ tin cậy thấp không
     debug_trace_dir: str | None = None  # thư mục ghi prompt của câu này (khi bật RAG_DEBUG_PROMPTS)
+    # Thời gian từng lượt gọi model: [{"stage", "ms", "prompt_tokens", "new_tokens"}] — để đo và tối ưu tốc độ
+    stages: list[dict[str, Any]] = field(default_factory=list)
 
 
 # ==============================================================================
@@ -394,6 +417,17 @@ class AI4IndustryRAGPipeline:
         self.auto_think_threshold = float(self.reasoning_cfg.get("auto_think_threshold", 0.6))
         # Chọn nhiều: độ tin cậy = trung bình max(P, 1-P) từng phương án (0.5 = hoàn toàn không chắc)
         self.auto_think_threshold_multi = float(self.reasoning_cfg.get("auto_think_threshold_multi", 0.8))
+        # Ngân sách thời gian (giây): câu tính toán, và chế độ auto (không phân tích lại nếu không kịp)
+        self.calc_time_budget = float(self.reasoning_cfg.get("calc_time_budget_seconds", 7.0))
+        self.calc_context_tokens = int(self.reasoning_cfg.get("calc_context_tokens", 900))
+        self.calc_repair_before_s = float(self.reasoning_cfg.get("calc_repair_before_seconds", 4.0))
+        # Kết quả Python khớp đúng 1 phương án -> trả lời luôn (bỏ lượt chấm). Env RAG_CALC_DIRECT=0/1 ghi đè.
+        _cd_env = os.environ.get("RAG_CALC_DIRECT")
+        self.calc_direct_match = (
+            _cd_env.strip().lower() not in ("0", "false", "no", "off") if _cd_env is not None
+            else bool(self.reasoning_cfg.get("calc_direct_match", True))
+        )
+        self.auto_time_budget = float(self.reasoning_cfg.get("auto_time_budget_seconds", 7.0))
         # Prompt đọc từ configs/prompts.yaml (mục `prompts:` trong file cấu hình / biến môi trường RAG_PROMPTS_*)
         self.prompts = load_prompts(self.cfg)
         self.tracer = PromptTracer.from_config(self.cfg)
@@ -417,6 +451,8 @@ class AI4IndustryRAGPipeline:
         tracer = self._tracer
         try:
             resp = self.llm.generate(messages, **kw)
+            self._log_stage(stage, getattr(resp, "latency_ms", 0.0), getattr(resp, "prompt_tokens", None),
+                            getattr(resp, "completion_tokens", None))
         except Exception as exc:
             tracer.record(stage, messages, assistant_prefix=kw.get("assistant_prefix"),
                           images=len(kw.get("images") or []), error=f"{type(exc).__name__}: {exc}")
@@ -435,6 +471,8 @@ class AI4IndustryRAGPipeline:
         tracer = self._tracer
         try:
             probs, ms = self.llm.score_choices(messages, steps, images=images)
+            self._log_stage(stage, ms, getattr(self.llm, "last_prompt_tokens", None), None,
+                            method=getattr(self.llm, "last_score_method", None))
         except Exception as exc:
             tracer.record(stage, messages, images=len(images or []), error=f"{type(exc).__name__}: {exc}")
             raise
@@ -444,6 +482,35 @@ class AI4IndustryRAGPipeline:
                           params={"steps": [(p, labels) for p, labels in steps], "latency_ms": round(ms, 1)},
                           scores=probs, images=len(images or []))
         return probs, ms
+
+    def _log_stage(self, stage: str, ms: Any, prompt_tokens: Any, new_tokens: Any, method: str | None = None) -> None:
+        log = getattr(self, "_stage_log", None)
+        if log is not None:
+            rec = {"stage": stage, "ms": round(float(ms or 0.0), 1),
+                   "prompt_tokens": prompt_tokens, "new_tokens": new_tokens}
+            if method:
+                rec["method"] = method
+            log.append(rec)
+
+    def _short_context(self, ret: RetrievalResult, max_tokens: int) -> str:
+        """Vài đoạn child điểm cao nhất (thay cho cả ngữ cảnh ~3400 token) — dùng cho nhánh tính toán."""
+        retr = self.retriever
+        cid_to_idx = getattr(retr, "lookup", {}).get("chunk_id_to_idx", {})
+        blocks: list[str] = []
+        used = 0
+        for tc in ret.top_children:
+            idx = cid_to_idx.get(tc.get("chunk_id"))
+            if idx is None:
+                continue
+            text = retr.children[idx]["llm_text"]
+            tok = est_tokens(text)
+            if blocks and used + tok > max_tokens:
+                continue
+            blocks.append(text)
+            used += tok
+            if used >= max_tokens:
+                break
+        return "\n\n".join(blocks) if blocks else ret.packed_context
 
     @property
     def use_logprob(self) -> bool:
@@ -467,6 +534,8 @@ class AI4IndustryRAGPipeline:
         t_start = time.perf_counter()
         mode = normalize_think_mode(thinking)
         self.P.maybe_reload()
+        self._stage_log: list[dict[str, Any]] = []
+        self._think_timeout_cap: float | None = None
 
         # Bước 1: 5-Stage Hybrid Retrieval + Rerank + Context Packing (tìm theo text câu hỏi)
         # answer_format do người dùng chọn được truyền xuống để bước tìm kiếm biết câu chọn nhiều
@@ -524,7 +593,14 @@ class AI4IndustryRAGPipeline:
             if effective_format == "multi_select"
             else getattr(self, "auto_think_threshold", 0.6)
         )
-        if mode == "auto" and ans.answer_mode == "logprob" and ans.confidence < threshold:
+        elapsed = time.perf_counter() - t_start
+        # Phân tích lại chỉ khi còn đủ thời gian trong ngân sách (phần còn lại dành cho suy nghĩ; chừa thời gian chấm lại)
+        think_room = getattr(self, "auto_time_budget", 7.0) - elapsed - 1.1 * ans.timings_ms.get("llm_ms", 0.0) / 1000.0
+        low_conf = mode == "auto" and ans.answer_mode == "logprob" and ans.confidence < threshold
+        if low_conf and (ans.reasoning_mode == "CALCULATION" or think_room < 2.5):
+            warnings.append(f"auto_skip_think(con_{max(think_room, 0):.1f}s)")
+        elif low_conf:
+            self._think_timeout_cap = think_room
             fast_ms = ans.timings_ms.get("llm_ms", 0.0)
             fast_conf, fast_final = ans.confidence, ans.final_answer
             ans = run("think")
@@ -546,6 +622,7 @@ class AI4IndustryRAGPipeline:
 
         total_ms = (time.perf_counter() - t_start) * 1000.0
         ans.timings_ms["total_e2e_ms"] = round(total_ms, 1)
+        ans.stages = list(self._stage_log)
         if trace_dir:
             ans.debug_trace_dir = trace_dir
             self._tracer.finish({
@@ -594,6 +671,12 @@ class AI4IndustryRAGPipeline:
         if not images:
             return ""
         return self.P.render("blocks.images_note", count=len(images), image_slot=IMAGE_SLOT) + "\n\n"
+
+    def _think_timeout(self) -> float:
+        """Thời gian tối đa cho phần suy nghĩ; chế độ auto bị giới hạn thêm bởi ngân sách thời gian còn lại."""
+        cap = getattr(self, "_think_timeout_cap", None)
+        base = getattr(self, "thinking_timeout", 90.0)
+        return base if cap is None else max(1.0, min(base, cap))
 
     def _remaining_seconds(self, t_start: float) -> float:
         return max(5.0, self.hard_watchdog - (time.perf_counter() - t_start))
@@ -675,7 +758,7 @@ class AI4IndustryRAGPipeline:
                     "phan_tich_deep (<think>)",
                     messages,
                     max_new_tokens=getattr(self, "thinking_max_tokens", 1024),
-                    timeout_seconds=getattr(self, "thinking_timeout", 90.0),
+                    timeout_seconds=self._think_timeout(),
                     images=images,
                     enable_thinking=True,
                     assistant_prefix=steer,
@@ -690,7 +773,7 @@ class AI4IndustryRAGPipeline:
                     "phan_tich_think",
                     messages,
                     max_new_tokens=getattr(self, "analysis_max_tokens", 320),
-                    timeout_seconds=getattr(self, "thinking_timeout", 90.0),
+                    timeout_seconds=self._think_timeout(),
                     images=images,
                     enable_thinking=False,
                     assistant_prefix=steer,
@@ -939,6 +1022,36 @@ class AI4IndustryRAGPipeline:
             thinking_text=llm_resp.thinking,
         )
 
+    def _calc_direct_answer(
+        self, *, question: str, options: dict[str, str] | None, answer_format: str, ret: RetrievalResult,
+        retrieved_pages: list[int], key: str, sb_res: SandboxResult, llm_ms: float, py_ms: float,
+        formula_used: str, raw: str, mode: str,
+    ) -> RAGAnswer:
+        """Đáp án lấy thẳng từ kết quả tính (khớp đúng 1 phương án) — không cần lượt LLM chấm đáp án."""
+        summary = self.P.render("blocks.sandbox_ok", result=repr(sb_res.result), stdout=str(sb_res.stdout))
+        timings = dict(ret.timings_ms)
+        timings["llm_ms"] = round(llm_ms, 1)
+        timings["python_sandbox_ms"] = round(py_ms, 1)
+        final: str | list[str] = [key.upper()] if answer_format == "multi_select" else key.upper()
+        return RAGAnswer(
+            question=question,
+            options=options,
+            final_answer=final,
+            answer_format=answer_format,
+            reasoning_mode="CALCULATION",
+            is_negated=ret.analysis.is_negated,
+            confidence=0.95,
+            evidence=f"{formula_used} -> {summary} -> khớp duy nhất phương án {key.upper()}".strip(" ->"),
+            option_analysis={key.upper(): f"Khớp kết quả tính: {sb_res.result!r}"},
+            python_code=sb_res.code,
+            python_output=summary,
+            retrieved_pages=retrieved_pages,
+            top_children=ret.top_children,
+            timings_ms=timings,
+            raw_llm_output=raw,
+            answer_mode=mode,
+        )
+
     def _run_path_b_calculation(
         self,
         *,
@@ -953,12 +1066,28 @@ class AI4IndustryRAGPipeline:
     ) -> RAGAnswer:
         P = self.P
         options_block = format_options_block(options, P)
+        # Nhánh tính toán chỉ cần công thức + vài đoạn bằng chứng ngắn (không cần cả ~3400 token ngữ cảnh)
+        short_ctx = self._short_context(ret, getattr(self, "calc_context_tokens", 900))
+        budget = getattr(self, "calc_time_budget", 7.0)
+
+        # Bước B0: dạng bit đủ dữ liệu (CRC / nhồi bit / parity) -> giải thẳng, khớp phương án, không gọi LLM
+        if not images:
+            solved = fast_calc.solve_bits(question, options)
+            if solved is not None:
+                hits = fast_calc.match_options(solved["result"], options, solved["known_bits"])
+                if len(hits) == 1 and not ret.analysis.is_negated:
+                    sb = SandboxResult(ok=True, stdout="", result=solved["result"], code=solved["code"])
+                    return self._calc_direct_answer(
+                        question=question, options=options, answer_format=answer_format, ret=ret,
+                        retrieved_pages=retrieved_pages, key=hits[0], sb_res=sb, llm_ms=0.0, py_ms=0.0,
+                        formula_used=solved["method"], raw="", mode="bit_solver",
+                    )
 
         # Bước B1: Yêu cầu LLM viết mã Python tính toán dựa trên công thức sách
         code_prompt = P.render(
             "user.calc_code",
             formulas=format_formulas_block(ret.matched_formulas, P),
-            context=ret.packed_context,
+            context=short_ctx,
             images_note=self._images_note(images),
             question=question,
             options=options_block,
@@ -971,21 +1100,23 @@ class AI4IndustryRAGPipeline:
                 {"role": "system", "content": system_code},
                 {"role": "user", "content": code_prompt},
             ],
-            json_mode=True,
-            max_new_tokens=220,
-            timeout_seconds=self._remaining_seconds(t_start),
+            max_new_tokens=int(self.reasoning_cfg.get("calc_code_max_tokens", 180)) if hasattr(self, "reasoning_cfg") else 180,
+            timeout_seconds=min(self._remaining_seconds(t_start), max(2.0, budget - (time.perf_counter() - t_start))),
             images=images,
+            enable_thinking=False,
+            assistant_prefix=CODE_PREFIX,
+            stop_regex=CODE_STOP_RE,
         )
         llm_total_ms = llm_code_resp.latency_ms
 
-        code_obj = extract_json_object(llm_code_resp.text) or {}
-        py_code = str(code_obj.get("python_code", "")).strip()
+        code_obj, py_code = extract_calc_code(llm_code_resp.text)
 
         # Bước B2: Thực thi trong AST-Safe Python Sandbox (chỉ tự sửa 1 lần nếu vẫn còn nhiều thời gian)
         t_py = time.perf_counter()
         sb_res: SandboxResult = execute_python_sandbox(py_code, timeout_seconds=self.python_timeout)
 
-        if not sb_res.ok and (time.perf_counter() - t_start) < 25.0:
+        # Sửa mã 1 lần chỉ khi còn sớm (giữ câu tính toán dưới ngân sách thời gian)
+        if not sb_res.ok and (time.perf_counter() - t_start) < getattr(self, "calc_repair_before_s", 4.0):
             repair_prompt = P.render("user.calc_repair", error=str(sb_res.error), code=py_code)
             repair_resp = self._gen(
                 "tinh_toan_B2_sua_ma_loi",
@@ -995,17 +1126,32 @@ class AI4IndustryRAGPipeline:
                     {"role": "assistant", "content": llm_code_resp.text},
                     {"role": "user", "content": repair_prompt},
                 ],
-                json_mode=True,
-                max_new_tokens=200,
-                timeout_seconds=self._remaining_seconds(t_start),
+                max_new_tokens=int(self.reasoning_cfg.get("calc_code_max_tokens", 180)) if hasattr(self, "reasoning_cfg") else 180,
+                timeout_seconds=min(self._remaining_seconds(t_start), max(1.5, budget - 1.0 - (time.perf_counter() - t_start))),
+                enable_thinking=False,
+                assistant_prefix=CODE_PREFIX,
+                stop_regex=CODE_STOP_RE,
             )
             llm_total_ms += repair_resp.latency_ms
-            repair_obj = extract_json_object(repair_resp.text) or {}
-            if repair_obj.get("python_code"):
-                py_code = str(repair_obj["python_code"]).strip()
+            _, repaired = extract_calc_code(repair_resp.text)
+            if repaired:
+                py_code = repaired
                 sb_res = execute_python_sandbox(py_code, timeout_seconds=self.python_timeout)
 
         py_ms = (time.perf_counter() - t_py) * 1000.0
+
+        # Bước B2b: kết quả Python khớp ĐÚNG 1 phương án -> trả lời luôn, bỏ lượt LLM chấm đáp án
+        if getattr(self, "calc_direct_match", True) and sb_res.ok and options and not ret.analysis.is_negated:
+            known = set(re.findall(r"(?<![\d])[01]{4,}(?![\d])", question))
+            hits = fast_calc.match_options(sb_res.result, options, known)
+            if len(hits) == 1:
+                return self._calc_direct_answer(
+                    question=question, options=options, answer_format=answer_format, ret=ret,
+                    retrieved_pages=retrieved_pages, key=hits[0], sb_res=sb_res, llm_ms=llm_total_ms,
+                    py_ms=py_ms, formula_used=str(code_obj.get("formula_used", "")), raw=llm_code_resp.text,
+                    mode="python_match",
+                )
+
         py_summary = (
             P.render("blocks.sandbox_ok", result=repr(sb_res.result), stdout=str(sb_res.stdout))
             if sb_res.ok
@@ -1018,7 +1164,7 @@ class AI4IndustryRAGPipeline:
             try:
                 lp_prompt = P.render(
                     "user.calc_logprob",
-                    context=ret.packed_context,
+                    context=short_ctx,
                     images_note=self._images_note(images),
                     question=question,
                     options=options_block,

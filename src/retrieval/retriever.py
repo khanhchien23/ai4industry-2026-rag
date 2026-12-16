@@ -61,6 +61,15 @@ STATEMENT_Q_RE = re.compile(
 )
 TF_OPTION_VALUES = {"đúng", "sai", "true", "false"}
 
+# Câu tra cứu đơn giản (FACTOID_LOOKUP, không tìm theo phương án): ít ứng viên rerank hơn, và nếu reranker
+# rất chắc chắn ở top-1 thì dùng ngữ cảnh ngắn hơn -> LLM đọc ít token hơn -> trả lời nhanh hơn.
+FAST_LOOKUP_DEFAULTS: dict[str, Any] = {
+    "enabled": True,
+    "rerank_candidates": 15,
+    "min_top_score": 0.8,       # điểm reranker (0-1) của đoạn top-1 để được rút gọn ngữ cảnh
+    "max_context_tokens": 1800,
+}
+
 # Tìm theo từng phương án (per-option retrieval) — giá trị mặc định, ghi đè trong retrieval.per_option của YAML
 PER_OPTION_DEFAULTS: dict[str, Any] = {
     "enabled": True,
@@ -69,6 +78,7 @@ PER_OPTION_DEFAULTS: dict[str, Any] = {
     "long_option_words": 8,       # phương án trung bình >= N từ thì coi là phát biểu
     "search_top_k": 10,           # mỗi phương án: lấy top-k từ FAISS và từ BM25
     "rerank_top_k": 5,            # mỗi phương án: số ứng viên đưa vào reranker
+    "global_rerank_candidates": 15,  # ứng viên toàn cục khi đã tìm theo từng phương án
     "evidence_per_option": 2,     # tối đa số đoạn bằng chứng giữ cho mỗi phương án
     "second_evidence_ratio": 0.5, # đoạn thứ 2 chỉ giữ nếu điểm >= ratio * điểm đoạn 1
     "top1_parent_max_tokens": 700,  # tài liệu top-1 toàn cục được lấy cả parent nếu parent <= N token
@@ -76,6 +86,7 @@ PER_OPTION_DEFAULTS: dict[str, Any] = {
 
 CALC_VERB_RE = re.compile(
     r"(?:tính|bằng\s+bao\s+nhiêu|là\s+bao\s+nhiêu|tối\s+đa\s+(?:là\s+)?bao\s+nhiêu|"
+    r"(?:lớn|nhỏ|dài|ngắn|cao|thấp)\s+hơn\s+bao\s+nhiêu|bao\s+nhiêu\s+(?:bit|byte|trạm|ms|µs|giây|mét|m\b)|"
     r"phần\s+dư\s+crc|mã\s+crc|nhồi\s+bit|bit\s+chẵn\s+lẻ|dãy\s+bit\s+gửi\s+đi|"
     r"hiệu\s+suất\s+truyền|thời\s+gian\s+lan\s+truyền|thời\s+gian\s+chu\s+kỳ|"
     r"xác\s+suất\s+.*xung\s+đột|tốc\s+độ\s+bit\s+tối\s+đa|mtbf|khoảng\s+cách\s+hamming)",
@@ -152,6 +163,40 @@ class RetrievalResult:
     # Lý do bật tìm theo từng phương án (None = tắt) và các chunk bằng chứng của từng phương án
     per_option: str | None = None
     option_evidence: dict[str, list[str]] = field(default_factory=dict)
+
+
+# Số trong thân câu là tham số tính toán (bỏ số thuộc tên chuẩn / số hiệu hình, bảng, chương: RS-485, 10BASE-T,
+# IEEE 802.3, IEC 61158, Hình 2.3, ...)
+_PARAM_NUM_RE = re.compile(r"(?<![\w\-./^])\d+(?:[.,]\d+)*(?![\w\-/])")
+_NOT_PARAM_PREFIX_RE = re.compile(
+    r"(?:ieee|iec|iso|en|din|hình|bảng|chương|mục|trang|phần|câu|cat|rs|loại|kiểu|lớp|layer|tầng|"
+    r"phiên\s+bản|version|v)\s*$",
+    re.I,
+)
+EXPLICIT_CALC_RE = re.compile(r"(?:\btính\b|hãy\s+tính|áp\s+dụng\s+công\s+thức|theo\s+công\s+thức|tính\s+toán)", re.I)
+
+
+def count_numeric_params(question: str) -> int:
+    n = 0
+    for m in _PARAM_NUM_RE.finditer(question):
+        if re.fullmatch(r"[01]{4,}", m.group(0)):
+            n += 1  # chuỗi bit dữ liệu
+            continue
+        if _NOT_PARAM_PREFIX_RE.search(question[max(0, m.start() - 14): m.start()]):
+            continue
+        n += 1
+    return n
+
+
+def options_are_numeric(options: dict[str, str] | None) -> bool:
+    """Ít nhất một nửa số phương án chứa số hoặc chuỗi bit (câu chưa có phương án: coi như đúng)."""
+    if not options:
+        return True
+    vals = [v for v in options.values() if v and v.strip()]
+    if not vals:
+        return True
+    numeric = sum(1 for v in vals if re.search(r"\d", v))
+    return numeric * 2 >= len(vals)
 
 
 def est_tokens(text: str) -> int:
@@ -255,6 +300,12 @@ class HybridRetriever:
         if env_po:
             po_cfg["enabled"] = env_po in ("1", "true", "yes", "on")
         self.per_option_cfg = po_cfg
+        fl_cfg = dict(FAST_LOOKUP_DEFAULTS)
+        fl_cfg.update(self.cfg.get("retrieval", {}).get("fast_lookup") or {})
+        env_fl = os.getenv("RAG_FAST_LOOKUP", "").strip().lower()
+        if env_fl:
+            fl_cfg["enabled"] = env_fl in ("1", "true", "yes", "on")
+        self.fast_lookup_cfg = fl_cfg
 
     # --------------------------------------------------------------------------
     # TẦNG 1: PHÂN TÍCH CÂU HỎI & PHÂN LOẠI CHẾ ĐỘ
@@ -305,9 +356,18 @@ class HybridRetriever:
         is_table_ref = bool(re.search(r"theo\s+bảng\s+\d", q_lower))
         # Không đẩy câu hỏi multi_select (kiểm tra 4 phép biến đổi độc lập ở A/B/C/D) vào Path B để tránh 2-3 lượt gọi LLM chậm
         # Chỉ xếp vào CALCULATION khi dữ liệu tính toán nằm ngay trong THÂN câu hỏi
-        is_calc = (not is_table_ref) and (ans_fmt != "multi_select") and (
-            (has_calc_verb and has_num_unit)
-            or bool(re.search(r"(?:chia\s+đa\s+thức|phần\s+dư\s+crc|nhồi\s+bit.*[01]{5,}|parity.*[01]{5,}|e\s*=\s*m)", q_lower))
+        # Câu tra cứu số liệu ("Ethernet 10 Mbit/s có khe thời gian bằng bao nhiêu?") KHÔNG đi nhánh tính toán:
+        # cần >= 2 tham số số trong thân câu (hoặc 1 tham số + động từ "tính" rõ ràng) và phương án là số / chuỗi bit.
+        is_fig_ref = bool(re.search(r"hình\s+\d+\.\d+", q_lower))
+        n_params = count_numeric_params(question)
+        explicit_calc = bool(EXPLICIT_CALC_RE.search(question))
+        opts_numeric = options_are_numeric(options)
+        strong_calc = bool(re.search(
+            r"(?:chia\s+đa\s+thức|phần\s+dư\s+crc|nhồi\s+bit.*[01]{5,}|parity.*[01]{5,}|chẵn\s+lẻ.*[01]{5,}|"
+            r"(?:crc|đa\s+thức\s+phát).*[01]{4,}|e\s*=\s*m)", q_lower))
+        is_calc = (not is_table_ref) and (not is_fig_ref) and (ans_fmt != "multi_select") and (
+            strong_calc
+            or (has_calc_verb and has_num_unit and opts_numeric and (n_params >= 2 or (n_params == 1 and explicit_calc)))
         )
 
         if is_calc:
@@ -498,6 +558,16 @@ class HybridRetriever:
                     rrf_scores[doc_idx] += f_boost
 
         n_candidates = int(r_cfg.get("rerank_candidates", 25))
+        fl = getattr(self, "fast_lookup_cfg", FAST_LOOKUP_DEFAULTS)
+        fast_lookup = bool(fl.get("enabled")) and not opt_items and analysis.reasoning_mode == "FACTOID_LOOKUP"
+        if fast_lookup:
+            n_candidates = min(n_candidates, int(fl.get("rerank_candidates", 15)))
+        elif opt_items:
+            # Đã có ứng viên riêng cho từng phương án -> phần toàn cục cần ít ứng viên hơn (reranker là bước chậm nhất)
+            n_candidates = min(n_candidates, int(po.get("global_rerank_candidates", 15)))
+        elif analysis.reasoning_mode == "CALCULATION":
+            # Nhánh tính toán chỉ dùng công thức + 2-3 đoạn đầu
+            n_candidates = min(n_candidates, int(r_cfg.get("calc_rerank_candidates", 12)))
         candidate_indices = [
             idx for idx, _ in sorted(rrf_scores.items(), key=lambda x: x[1], reverse=True)[:n_candidates]
         ]
@@ -609,6 +679,14 @@ class HybridRetriever:
         # Stage 5: Parent Expansion & Anti-Lost-in-the-Middle Context Packing
         t_pack = time.perf_counter()
         max_ctx_tok = int(r_cfg.get("max_context_tokens", 3200))
+        short_ctx = (
+            fast_lookup
+            and self.reranker is not None
+            and bool(scored_candidates)
+            and scored_candidates[0][0] >= float(fl.get("min_top_score", 0.9))
+        )
+        if short_ctx:
+            max_ctx_tok = min(max_ctx_tok, int(fl.get("max_context_tokens", 1800)))
         large_tbl_thresh = int(r_cfg.get("large_table_parent_threshold", 900))
 
         top_children_out: list[dict[str, Any]] = []
@@ -742,6 +820,8 @@ class HybridRetriever:
                 "rerank_ms": round(rr_ms, 1),
                 "pack_ms": round(pack_ms, 1),
                 "total_retrieval_ms": round(total_ms, 1),
+                "top1_rerank_score": round(scored_candidates[0][0], 4) if scored_candidates else 0.0,
+                "short_context": 1.0 if short_ctx else 0.0,
             },
             per_option=po_reason if option_evidence else None,
             option_evidence={

@@ -13,6 +13,11 @@ Ví dụ:
   python scripts/eval_option_coverage.py --config configs/rag_kaggle_qwen35.yaml
   python scripts/eval_option_coverage.py --config configs/rag_kaggle_qwen35.yaml --with-llm
   python scripts/eval_option_coverage.py --questions data/eval/benchmark_40q.jsonl   # kiểm tra không làm hỏng câu thường
+  # Đo tốc độ (chỉ cấu hình hiện tại, chế độ auto), in thời gian theo loại câu + từng lượt gọi model:
+  python scripts/eval_option_coverage.py --with-llm --toggle none --think auto \
+      --questions data/eval/calc_figure_hard_39q.jsonl data/eval/multi_topic_20q.jsonl data/eval/benchmark_40q.jsonl
+  # So sánh tắt/bật ngữ cảnh ngắn cho câu tra cứu dễ:
+  python scripts/eval_option_coverage.py --toggle fast_lookup --questions data/eval/benchmark_40q.jsonl
 """
 
 from __future__ import annotations
@@ -63,8 +68,20 @@ def is_correct(pred: Any, expected: Any) -> bool:
     return str(pred).strip().lower() == str(expected).strip().lower()
 
 
-def run_mode(engine: Any, retriever: Any, cases: list[dict[str, Any]], enabled: bool, with_llm: bool) -> list[dict[str, Any]]:
-    retriever.per_option_cfg["enabled"] = enabled
+def category_of(c: dict[str, Any]) -> str:
+    return str(c.get("category") or c.get("answer_format") or "khac")
+
+
+def apply_toggle(retriever: Any, toggle: str, enabled: bool) -> None:
+    if toggle == "per_option":
+        retriever.per_option_cfg["enabled"] = enabled
+    elif toggle == "fast_lookup":
+        retriever.fast_lookup_cfg["enabled"] = enabled
+
+
+def run_mode(engine: Any, retriever: Any, cases: list[dict[str, Any]], enabled: bool, with_llm: bool,
+             toggle: str = "per_option", think: str = "fast") -> list[dict[str, Any]]:
+    apply_toggle(retriever, toggle, enabled)
     rows: list[dict[str, Any]] = []
     for c in cases:
         fmt = c.get("answer_format")
@@ -75,6 +92,10 @@ def run_mode(engine: Any, retriever: Any, cases: list[dict[str, Any]], enabled: 
         pages = {p for ctx in ret.selected_contexts for p in ctx.get("book_pages", [])}
         row: dict[str, Any] = {
             "id": c.get("id"),
+            "category": category_of(c),
+            "reasoning_mode": ret.analysis.reasoning_mode,
+            "top1_rerank_score": ret.timings_ms.get("top1_rerank_score"),
+            "short_context": bool(ret.timings_ms.get("short_context")),
             "per_option": ret.per_option,
             "coverage": cov,
             "covered": sum(cov.values()),
@@ -86,15 +107,24 @@ def run_mode(engine: Any, retriever: Any, cases: list[dict[str, Any]], enabled: 
         }
         if with_llm:
             t1 = time.perf_counter()
-            ans = engine.answer(c["question"], c.get("options") or {}, fmt, thinking="fast")
+            ans = engine.answer(c["question"], c.get("options") or {}, fmt, thinking=think)
             row["answer"] = ans.final_answer
             row["correct"] = is_correct(ans.final_answer, c.get("expected"))
             row["e2e_ms"] = round((time.perf_counter() - t1) * 1000.0, 1)
+            row["answer_mode"] = ans.answer_mode
+            row["think_escalated"] = ans.think_escalated
+            row["stages"] = getattr(ans, "stages", [])
+            row["engine_retrieval_ms"] = ans.timings_ms.get("total_retrieval_ms")
         rows.append(row)
         mark = f"{row['covered']}/{row['with_evidence']}" if row["with_evidence"] else "-"
-        extra = f" | trả lời {row['answer']} ({'ĐÚNG' if row['correct'] else 'sai'}) {row['e2e_ms'] / 1000:.1f}s" if with_llm else ""
+        extra = ""
+        if with_llm:
+            st = " + ".join(f"{x['stage'].split(' ')[0]}={x['ms'] / 1000:.1f}s" + ("(full!)" if str(x.get("method", "")).startswith("full_fallback") else "") for x in row["stages"])
+            extra = (f" | trả lời {row['answer']} ({'ĐÚNG' if row['correct'] else 'sai'}) {row['e2e_ms'] / 1000:.1f}s"
+                     f" [{row['reasoning_mode'][:5]}/{row['answer_mode']}] {st}")
         print(
             f"  [{'BẬT' if enabled else 'TẮT'}] {row['id']}: phủ {mark}  per_option={row['per_option']}  "
+            f"top1={row['top1_rerank_score']} {'NGẮN ' if row['short_context'] else ''}"
             f"{row['ctx_tokens']} tok  {row['retrieval_ms']:.0f} ms{extra}",
             flush=True,
         )
@@ -124,12 +154,38 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return s
 
 
+def print_latency_by_category(rows: list[dict[str, Any]]) -> None:
+    """Thời gian trả lời theo loại câu + thời gian trung bình từng lượt gọi model."""
+    if not rows or "e2e_ms" not in rows[0]:
+        return
+    cats: dict[str, list[dict[str, Any]]] = {}
+    for r in rows:
+        cats.setdefault(r["category"], []).append(r)
+    print(f"\n{'Loại câu':<28}{'Số câu':>7}{'Đúng':>7}{'Trung vị (s)':>14}{'Chậm nhất (s)':>15}")
+    for cat, rs in sorted(cats.items()):
+        t = sorted(r["e2e_ms"] / 1000 for r in rs)
+        print(f"{cat[:27]:<28}{len(rs):>7}{sum(r['correct'] for r in rs):>7}{t[len(t) // 2]:>14.1f}{t[-1]:>15.1f}")
+    stage_ms: dict[str, list[float]] = {}
+    for r in rows:
+        for st in r.get("stages", []):
+            stage_ms.setdefault(st["stage"], []).append(st["ms"])
+    if stage_ms:
+        print(f"\n{'Lượt gọi model':<40}{'Số lần':>8}{'TB (s)':>9}{'Max (s)':>9}")
+        for name, v in sorted(stage_ms.items(), key=lambda x: -sum(x[1])):
+            print(f"{name[:39]:<40}{len(v):>8}{sum(v) / len(v) / 1000:>9.2f}{max(v) / 1000:>9.2f}")
+    slow = sorted(rows, key=lambda r: -r["e2e_ms"])[:5]
+    print("\n5 câu chậm nhất:", ", ".join(f"{r['id']} {r['e2e_ms'] / 1000:.1f}s" for r in slow))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default="configs/rag_kaggle_qwen35.yaml")
     ap.add_argument("--questions", nargs="+", default=DEFAULT_QUESTIONS)
     ap.add_argument("--with-llm", action="store_true", help="chạy cả LLM để đo độ chính xác (chậm hơn)")
     ap.add_argument("--out", default="data/eval/option_coverage_report.json")
+    ap.add_argument("--toggle", choices=["per_option", "fast_lookup", "none"], default="per_option",
+                    help="tính năng so sánh TẮT/BẬT; none = chỉ chạy cấu hình hiện tại 1 lần")
+    ap.add_argument("--think", choices=["fast", "auto", "think"], default="fast", help="chế độ suy luận khi --with-llm")
     args = ap.parse_args()
 
     cases = load_cases(args.questions)
@@ -150,10 +206,22 @@ def main() -> None:
     retriever.retrieve(cases[0]["question"], cases[0].get("options") or {}, cases[0].get("answer_format"))
 
     results: dict[str, Any] = {}
+    if args.toggle == "none":
+        print("\n=== CẤU HÌNH HIỆN TẠI ===", flush=True)
+        rows = run_mode(engine, retriever, cases, True, args.with_llm, "none", args.think)
+        results["hien_tai"] = {"summary": summarize(rows), "rows": rows}
+        print(json.dumps(results["hien_tai"]["summary"], ensure_ascii=False, indent=2))
+        print_latency_by_category(rows)
+        out = Path(args.out) if Path(args.out).is_absolute() else PROJECT_ROOT / args.out
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(results, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+        print(f"\nĐã ghi báo cáo: {out}")
+        return
     for label, enabled in (("truoc_TAT", False), ("sau_BAT", True)):
-        print(f"\n=== {'TRƯỚC (tắt per_option)' if not enabled else 'SAU (bật per_option)'} ===", flush=True)
-        rows = run_mode(engine, retriever, cases, enabled, args.with_llm)
+        print(f"\n=== {'TRƯỚC' if not enabled else 'SAU'} ({'tắt' if not enabled else 'bật'} {args.toggle}) ===", flush=True)
+        rows = run_mode(engine, retriever, cases, enabled, args.with_llm, args.toggle, args.think)
         results[label] = {"summary": summarize(rows), "rows": rows}
+        print_latency_by_category(rows)
 
     print("\n" + "=" * 72)
     print(f"{'Chỉ số':<28}{'TRƯỚC (tắt)':>20}{'SAU (bật)':>20}")
