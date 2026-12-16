@@ -1,225 +1,249 @@
-# AI4Industry 2026 — Offline Hybrid RAG & Small LLM System
+# AI4Industry 2026 — HaUI.HyperNova: RAG offline trả lời trắc nghiệm
 
-Hệ thống hỏi đáp trắc nghiệm và tính toán kỹ thuật **100% Offline** cho cuộc thi **AI4Industry Challenge 2026** (HaUI & FISU Vietnam), xây dựng chuyên sâu trên giáo trình *Mạng Truyền Thông Công Nghiệp* (GS. Hoàng Minh Sơn, NXB KH&KT, 2006 — 271 trang).
+Hệ thống trả lời câu hỏi trắc nghiệm và câu hỏi tính toán, chạy hoàn toàn offline, cho cuộc thi
+**AI4Industry Challenge 2026**. Kiến thức lấy từ giáo trình *Mạng Truyền Thông Công Nghiệp*
+(Hoàng Minh Sơn, NXB KH&KT, 2006).
 
----
-
-## 1. Điểm nổi bật & Tuân thủ quy chế thi đấu
-
-- **Tổng tham số ≤ 7B (tuân thủ tuyệt đối)**:
-  - LLM suy luận: **`Qwen/Qwen3.5-4B`** (`4.0B`, chế độ `enable_thinking=False`)
-  - Embedding tiếng Việt: **`AITeamVN/Vietnamese_Embedding_v2`** (`0.57B`, 1024-dim, Apache 2.0)
-  - Cross-Encoder Reranker: **`AITeamVN/Vietnamese_Reranker`** (`0.57B`, Apache 2.0)
-  - **Tổng cộng ≈ 5.14B tham số ≤ 7B**.
-- **100% Offline khi thi đấu**: Không gọi bất kỳ Cloud API nào; toàn bộ chỉ mục FAISS/BM25 (~4.2 MB) đóng gói sẵn trong repo & Docker image; 3 model HuggingFace lưu cache cục bộ trong Docker volume `hf_cache` (bật `HF_HUB_OFFLINE=1` trong ngày thi).
-- **Auto-Adaptive VRAM**: Tự động nhận diện GPU của server BTC khi khởi động container:
-  - GPU **Ampere+ ≥ 14 GB VRAM** (L4, RTX 3090/4090, A100): chạy full **`bfloat16`** + Embedding/Reranker trên CUDA.
-  - GPU **Turing/Pascal ≥ 14 GB VRAM** (Tesla T4, P100): tự chọn native **`float16`** Tensor Core (nhanh hơn 3–5× so với BF16 giả lập).
-  - GPU **8–12 GB VRAM** (RTX 4060 8GB, RTX 3060 12GB): tự chuyển `Qwen/Qwen3.5-4B` sang **4-bit NF4** + Embedding CPU (~4.8 GB VRAM, không OOM).
-- **Chống 100% lỗi 504 Gateway Timeout qua Reverse Proxy**: Giao diện Web dùng cơ chế **Async Job Polling** (`POST /api/jobs` → `GET /api/jobs/{job_id}`), mỗi HTTP request trả về `< 50 ms`, hoạt động mượt sau mọi proxy (Nginx, Cloudflare, Pinggy, domain tạm của BTC).
-- **Hỗ trợ đủ 4 dạng câu hỏi thi đấu**: Trắc nghiệm 1 đáp án (`single_choice`), Chọn nhiều đáp án (`multi_select`), Đúng / Sai (`true_false`), và Câu hỏi tính toán (`CALCULATION` dùng AST-Safe Python Sandbox).
+Hệ thống chạy trong 1 container Docker (cổng **9005**), gồm giao diện web và REST API.
 
 ---
 
-## 2. Kiến trúc hệ thống 4 tầng
+## 1. Tóm tắt
+
+| Thành phần | Lựa chọn |
+|---|---|
+| LLM | `Qwen/Qwen3.5-4B` (đọc được ảnh, mặc định không bật thinking) |
+| Embedding | `AITeamVN/Vietnamese_Embedding_v2` (0.57B) |
+| Reranker | `AITeamVN/Vietnamese_Reranker` (0.57B) |
+| Tổng tham số | ≈ 5.1B, dưới giới hạn 7B |
+| Dạng câu hỏi | 1 đáp án, chọn nhiều đáp án, Đúng/Sai, tính toán; nhập text, ảnh hoặc PDF |
+| Thời gian mục tiêu | ~2–3 s với câu tra cứu rõ ràng, < 7 s với câu khó hoặc tính toán |
+
+- **Offline khi thi:** không gọi API ngoài. Chỉ mục FAISS/BM25 đã build sẵn và nằm trong image.
+  Model tải từ HuggingFace ở lần chạy đầu, lưu trong volume `hf_cache`. Sau đó đặt `HF_HUB_OFFLINE=1`.
+- **Tự thích nghi theo GPU:**
+  - GPU ≥ 14 GB: chạy bf16/fp16 (fp16 trên T4).
+  - GPU 8–12 GB: tự chuyển LLM sang 4-bit NF4.
+- **Chọn đáp án bằng xác suất (logprob):** model không viết JSON dài, mà chấm xác suất trực tiếp cho
+  từng phương án A/B/C/D, Đúng/Sai, hoặc từng phương án trong câu chọn nhiều đáp án.
+
+---
+
+## 2. Kiến trúc
 
 ```
-[271 trang Markdown OCR]
-        │
-        ▼  Tầng 1 — Tiền xử lý bảo toàn 100% số liệu gốc (src/preprocessing/)
-   book_clean.md (254 trang chính) + glossary_index.json (115 thuật ngữ) + corrections_extracted.json
-        │
-        ▼  Tầng 2 — Structure-Aware Parent-Child Chunking & Structured KB (src/chunking/)
-   337 Parents | 791 Children (Tri-View: embed_text / bm25_text / llm_text)
-   18 công thức chuẩn sách (formulas.json) | 12 hồ sơ chuẩn bus (protocol_matrix.json)
-        │
-        ▼  Tầng 3 — 5-Stage Option-Aware Hybrid Retrieval (src/retrieval/)
-   Question Analyzer ─► Multi-Query Expansion (Glossary Aliases + Option Probes)
-        ─► 3-Channel Hybrid RRF (FAISS Vietnamese_Embedding_v2 + BM25 Technical + Protocol Cards/Formulas)
-        ─► Cross-Encoder Rerank (Vietnamese_Reranker)
-        ─► Parent Expansion + Anti-Lost-in-the-Middle Context Packing
-        │
-        ▼  Tầng 4 — Dual-Path Reasoning & FastAPI Web App Port 9005 (src/reasoning/, src/tools/, src/app/)
-   ├─ Path A (Tra cứu / So sánh / Phủ định / Đúng-Sai / Chọn nhiều): Loại trừ A/B/C/D + Strict JSON
-   └─ Path B (Tính toán): Bơm công thức sách ─► LLM viết Python ─► AST-Safe Python Sandbox ─► Chốt đáp án
+Giáo trình (OCR, 271 trang)
+   │  src/preprocessing/  — làm sạch, giữ nguyên số liệu, tách bảng thuật ngữ và mục đính chính
+   ▼
+Kho tri thức
+   │  src/chunking/       — chia đoạn cha–con theo cấu trúc sách:
+   │                         337 đoạn cha / 791 đoạn con (579 văn bản, 127 hình có câu ngữ cảnh, 45 bảng, 28 công thức + thẻ chuẩn bus)
+   │                         18 công thức chuẩn (formulas.json), 12 hồ sơ chuẩn bus (protocol_matrix.json)
+   ▼
+Truy xuất               src/retrieval/retriever.py
+   │  Phân tích câu hỏi (loại câu, phủ định, tham chiếu hình/bảng, tính toán)
+   │  → mở rộng truy vấn (từ đồng nghĩa + từng phương án)
+   │  → FAISS + BM25 + thẻ chuẩn/công thức, gộp bằng RRF
+   │  → rerank bằng cross-encoder → đóng gói ngữ cảnh theo đoạn con, kèm số trang
+   │  Câu chọn nhiều / phủ định / so sánh / phương án dài: tìm bằng chứng riêng cho TỪNG phương án
+   ▼
+Suy luận                src/reasoning/rag_pipeline.py
+   ├─ Nhánh A (tra cứu, so sánh, phủ định, Đúng/Sai, chọn nhiều):
+   │     chấm xác suất các phương án; chế độ "auto" chỉ phân tích thêm khi độ tin cậy thấp và còn thời gian
+   └─ Nhánh B (tính toán):
+         B0  CRC / nhồi bit / parity đủ dữ liệu → giải thẳng (fast_calc.py), không gọi LLM
+         B1  LLM viết mã Python ngắn (≤ 6 dòng) theo công thức trong sách
+         B2  chạy trong sandbox an toàn (src/tools/python_sandbox.py); kết quả khớp đúng 1 phương án → trả lời luôn
+         B3  nếu không khớp: chấm xác suất các phương án, có kèm kết quả Python
+   ▼
+FastAPI + giao diện web    src/app/   (cổng 9005)
 ```
 
----
+**Các kỹ thuật giúp chạy nhanh:**
+- Chấm câu nhiều bước tái dùng KV-cache, nên prompt dài chỉ phải đọc 1 lần.
+- Câu tra cứu có tài liệu khớp rõ ràng thì rerank ít ứng viên hơn và dùng ngữ cảnh ngắn hơn.
+- Nhánh tính toán dùng ngữ cảnh ngắn (~900 token).
+- Mỗi câu có ngân sách thời gian 7 s. Nếu không còn đủ thời gian thì bỏ bước phân tích thêm.
 
-## 3. Kết quả kiểm định thực nghiệm (40 câu trên 5 chương sách)
-
-Đánh giá đối kháng công bằng trên cùng bộ [benchmark_40q.jsonl](data/eval/benchmark_40q.jsonl) (40 câu bao phủ cả 5 chương, gồm 10 câu tính toán, 5 câu bảng, 4 câu so sánh đa chuẩn, 4 câu bẫy phủ định, 4 câu chọn nhiều, 2 câu Đúng/Sai) trên **GPU Tesla T4 (Kaggle)**:
-
-| Chỉ số (cùng 40 câu, cùng Retrieval) | `Qwen/Qwen3-4B-Instruct-2507` | **`Qwen/Qwen3.5-4B` (no-thinking)** |
-| :--- | :---: | :---: |
-| **Retrieval Recall (đúng trang sách)** | **40/40 (100.0%)** | **40/40 (100.0%)** |
-| **Python Sandbox chạy thành công** | **11/11 (100.0%)** | **11/11 (100.0%)** |
-| **Accuracy (trước bản vá cắt JSON)** | 34/40 (85.0%) | **34/40 (85.0%)** |
-| **Độ trễ E2E trung bình / P95** | 50.1s / 85.4s | **35.1s / 53.9s *(nhanh hơn 30%)*** |
-| **Peak VRAM (`float16`)** | 12.52 GB | **9.38 GB *(tiết kiệm 25% VRAM)*** |
-
-> **Cải tiến sau vòng benchmark A/B** (đã tích hợp vào mã nguồn hiện tại):
-> - Phân tích log cho thấy 5/6 câu sai của `Qwen/Qwen3.5-4B` là do output viết quá dài vượt trần `max_new_tokens=512` làm cắt cụt JSON trước `"final_answer"`.
-> - Đã siết prompt ngắn gọn (trích dẫn ≤ 25 từ, mỗi phương án ≤ 12 từ), nâng `max_new_tokens` lên `640` (Path A) / `512` (Path B Verdict), bổ sung 1-shot chống bẫy phủ định và định tuyến `"Theo Bảng X.Y"` trực tiếp qua Path A.
+Mỗi câu trả lời kèm `timings_ms` và `stages` (thời gian, số token của từng bước) để tiện đo.
 
 ---
 
-## 4. Cấu trúc thư mục dự án
+## 3. Kết quả đo
+
+**Truy xuất** (không phụ thuộc LLM):
+- `benchmark_40q`: 40/40 câu có ngữ cảnh chạm đúng trang sách kỳ vọng.
+- Tỉ lệ phương án có bằng chứng trong ngữ cảnh: 74,7% → **93,3%** sau khi bật tìm theo từng phương án.
+
+**Thời gian end-to-end**, đo trên máy dev với Qwen3.5-0.8B 4-bit, RTX 3050 4 GB, 99 câu.
+Số liệu này chỉ để so sánh tốc độ, không phản ánh độ chính xác của 4B:
+
+| Loại câu | Thời gian |
+|---|---|
+| CRC / nhồi bit / parity | 0,6–0,9 s |
+| Tính toán khác (trung vị) | ~3,7 s |
+| Tra cứu rõ ràng | 1,6–3,5 s |
+| Cả bộ 99 câu | trung bình 4,45 s, chậm nhất 7,4 s |
+
+Độ chính xác của `Qwen3.5-4B` được đo trên GPU Kaggle. Xem mục 5.3 và báo cáo trong `data/eval/kaggle_out/`.
+
+---
+
+## 4. Cấu trúc thư mục
 
 ```text
 .
 ├── configs/
-│   ├── prompts.yaml                  # TOÀN BỘ prompt gửi cho LLM (sửa prompt ở đây, không sửa code)
-│   ├── rag.yaml                      # Chạy local máy 8GB VRAM (Ollama qwen2.5:3b)
-│   ├── rag_docker_qwen35.yaml        # Production chuẩn BTC (Qwen/Qwen3.5-4B Auto-VRAM)
-│   └── rag_kaggle_qwen35.yaml        # Chạy benchmark trên GPU Kaggle
+│   ├── prompts.yaml              # TOÀN BỘ prompt gửi cho LLM (sửa prompt ở đây, không sửa code)
+│   ├── rag_docker_qwen35.yaml    # Cấu hình chạy thi (Docker, Qwen3.5-4B, tự chọn theo VRAM)
+│   ├── rag_kaggle_qwen35.yaml    # Cấu hình chạy trên GPU Kaggle
+│   └── rag.yaml                  # Chạy local với Ollama (qwen2.5:3b)
 ├── data/
-│   ├── preprocessed/                 # book_clean.md, glossary_index.json, corrections_extracted.json
-│   ├── chunked/                      # parents.jsonl (337), children.jsonl (791), formulas.json (18), protocol_matrix.json (12)
+│   ├── preprocessed/             # book_clean.md, glossary_index.json, corrections_extracted.json
+│   ├── chunked/                  # parents.jsonl, children.jsonl, formulas.json, protocol_matrix.json
 │   └── eval/
-│       ├── benchmark_40q.jsonl       # Bộ đề kiểm định 40 câu đã kiểm chứng toán học
-│       └── kaggle_out/               # Báo cáo đối kháng A/B (ab_comparison_40q.md/.json)
-├── indices/                          # Chỉ mục tĩnh build sẵn (FAISS IndexFlatIP + BM25Okapi + structured_lookup)
-├── kaggle/
-│   ├── kaggle_serve_ui.py            # Mở Web UI + Qwen3.5-4B trực tiếp trên GPU Kaggle
-│   ├── kaggle_eval_qwen35.py         # Script chạy benchmark A/B headless qua Kaggle CLI
-│   └── kernel-metadata.json
+│       ├── benchmark_40q.jsonl         # 40 câu phủ 5 chương (có trang kỳ vọng)
+│       ├── multi_topic_20q.jsonl       # 20 câu nhiều chủ đề (có từ khóa bằng chứng cho từng phương án)
+│       ├── calc_figure_hard_39q.jsonl  # 39 câu tính toán / liên quan hình / câu khó
+│       └── kaggle_out/                 # Báo cáo chạy trên Kaggle
+├── indices/                      # FAISS + BM25 + structured_lookup (build sẵn)
+├── kaggle/                       # Script chạy đánh giá và mở giao diện trên GPU Kaggle
 ├── scripts/
-│   ├── ask.py                        # CLI hỏi đáp 1 câu
-│   ├── check_prompts.py              # Kiểm tra / xem trước configs/prompts.yaml (không cần GPU)
-│   ├── test_rag_e2e.py               # Chạy benchmark 12 câu hoặc --benchmark 40 câu
-│   ├── build_benchmark_40q.py        # Tạo & kiểm chứng số học bộ 40 câu
-│   ├── benchmark_ab_models.py        # Chấm đối kháng A/B 2 model cùng Retrieval
-│   ├── publish_dockerhub.ps1         # Build + Push Docker Hub + tự cập nhật docker-compose.yml nộp BTC
-│   └── run_kaggle_eval.ps1           # Đẩy Dataset/Kernel & kéo báo cáo từ Kaggle CLI
+│   ├── ask.py                    # Hỏi 1 câu từ dòng lệnh
+│   ├── eval_option_coverage.py   # Đo truy xuất / độ chính xác / thời gian theo từng bước, A/B bật–tắt tính năng
+│   ├── test_rag_e2e.py           # Chạy bộ benchmark end-to-end
+│   ├── check_prompts.py          # Kiểm tra configs/prompts.yaml (không cần GPU)
+│   ├── dev_ui_demo.py            # Chạy thử giao diện trên máy yếu (BM25 + model nhỏ)
+│   ├── benchmark_ab_models.py, build_benchmark_40q.py
+│   ├── publish_dockerhub.ps1, run_kaggle_eval.ps1
 ├── src/
-│   ├── preprocessing/preprocess_pages.py
-│   ├── chunking/{build_chunks.py, build_structured_kb.py}
-│   ├── retrieval/{tokenizer.py, build_index.py, retriever.py}
-│   ├── tools/python_sandbox.py       # AST-Safe Python Sandbox (timeout 2s, chặn import/IO/dunder)
-│   ├── reasoning/{llm_client.py, rag_pipeline.py, prompts.py}  # prompts.py: nạp/kiểm tra prompt + ghi debug
-│   └── app/{server.py, static/index.html}  # FastAPI + Web UI 100% offline (Port 9005)
-├── Dockerfile
-├── docker-compose.yml                # File triển khai nộp BTC (Port 9005)
-├── docker-compose.local-ollama.yml   # Override test Docker local với Ollama 8GB VRAM
-└── pyproject.toml
+│   ├── preprocessing/            # Tiền xử lý trang OCR
+│   ├── chunking/                 # Chia đoạn cha–con + kho tri thức có cấu trúc
+│   ├── retrieval/                # tokenizer, build_index, retriever
+│   ├── reasoning/                # rag_pipeline, llm_client, fast_calc, prompts
+│   ├── tools/python_sandbox.py   # Sandbox Python (kiểm tra AST, chặn import/IO, timeout)
+│   └── app/                      # server.py (FastAPI), input_parser.py (tách đề/ảnh/PDF), static/index.html
+├── Dockerfile                    # Khóa đúng phiên bản thư viện đã test (transformers 5.27.1, ...)
+├── docker-compose.yml            # File nộp BTC
+├── docker-compose.local-ollama.yml
+├── BUILD_PUSH_DOCKER.md          # Hướng dẫn build & push image
+└── DEPLOY_BTC.md                 # Hướng dẫn triển khai + API cho BTC
 ```
-
-### Sửa & debug prompt
-
-- Mọi prompt nằm trong [`configs/prompts.yaml`](configs/prompts.yaml) (biến dạng `${question}`; đầu file có sơ đồ prompt nào dùng ở nhánh nào).
-- Sau khi sửa: `python scripts/check_prompts.py` (báo lỗi nếu sai tên biến / thiếu mục), `--show user.logprob` để xem prompt đã điền dữ liệu mẫu.
-- Xem prompt THẬT của từng câu hỏi: chạy server với `RAG_DEBUG_PROMPTS=1` → mỗi câu một thư mục trong `logs/prompts/`
-  (`00_cau_hoi.md`, từng bước gọi LLM `01_...md` gồm system/user/phần viết sẵn/kết quả/xác suất, `99_ket_qua.json`).
-- `RAG_PROMPTS_HOT_RELOAD=1`: sửa `prompts.yaml` là câu hỏi kế tiếp dùng prompt mới, không phải nạp lại model
-  (file sửa hỏng thì server giữ prompt cũ và in lỗi).
 
 ---
 
-## 5. Hướng dẫn cài đặt & sử dụng
+## 5. Cách chạy
 
-### Kịch bản 1 — Triển khai lên Server GPU của BTC (Port `9005`)
+### 5.1. Triển khai thi đấu bằng Docker (cổng 9005)
 
-#### Bước 1.1: Build & Push Docker Image lên Docker Hub (chạy trên máy đội thi)
-```powershell
-docker login
-.\scripts\publish_dockerhub.ps1 -DockerHubUser "<username_dockerhub>" -Tag "v1"
-```
-Script tự động build image, push lên Docker Hub và cập nhật file `docker-compose.yml` trỏ trực tiếp tới `image: <username_dockerhub>/ai4industry-rag:v1`.
-
-#### Bước 1.2: BTC triển khai trên Server GPU (chỉ 1 file `docker-compose.yml`)
-BTC chỉ cần đặt duy nhất file `docker-compose.yml` lên server GPU và chạy:
 ```bash
-docker-compose up -d
+docker network create tunnel-net     # chỉ khi máy chưa có network này (server BTC đã có sẵn)
+docker compose up -d                 # image khanhchien/ai4industry-rag:v4, GPU 0
+docker compose logs -f               # chờ dòng "SẴN SÀNG"
+curl http://localhost:9005/health    # "status": "ready"
 ```
-- Lần đầu khởi động (~3–5 phút): tự pull image, tải & lưu cache 3 model vào volume `hf_cache`, mở cổng **`9005`**.
-- Kiểm tra trạng thái sẵn sàng: `curl http://localhost:9005/health` (trả về `"status": "ready"`).
-- **Chuyển sang chế độ 100% Offline ngày thi**: Đổi `HF_HUB_OFFLINE=1` trong `docker-compose.yml` rồi chạy lại `docker-compose up -d`.
+- Chọn GPU khác: `GPU_ID=1 docker compose up -d`.
+- Container tham gia network ngoài `tunnel-net` với alias `haui-hypernova-ai4i-9005`.
+- Lần đầu cần Internet để tải model (~14 GB vào volume `hf_cache`). Sau đó đặt `HF_HUB_OFFLINE=1` trong
+  `docker-compose.yml` để chạy offline.
 
----
+Chi tiết cho BTC: [DEPLOY_BTC.md](DEPLOY_BTC.md). Build và push image mới: [BUILD_PUSH_DOCKER.md](BUILD_PUSH_DOCKER.md).
 
-### Kịch bản 2 — Chạy phát triển trên máy cá nhân 8GB VRAM (không cần Docker)
+### 5.2. Chạy trên máy cá nhân (không Docker)
 
-Yêu cầu: Python 3.10+, [`uv`](https://docs.astral.sh/uv/), và [Ollama](https://ollama.com/) (`qwen2.5:3b` chỉ tốn ~4.4 GB VRAM chung với Reranker).
+Yêu cầu: Python 3.10+, [`uv`](https://docs.astral.sh/uv/).
 
-```powershell
-# 1. Cài môi trường độc lập bằng uv
+```bash
 uv sync --python 3.10
-
-# 2. Kéo model LLM nhẹ cho máy 8GB VRAM
+# Cách 1: Ollama (configs/rag.yaml, qwen2.5:3b)
 ollama pull qwen2.5:3b
-
-# 3. Chạy Web App ngay tại http://localhost:9005
-uv run uvicorn src.app.server:app --host 0.0.0.0 --port 9005
+RAG_CONFIG_PATH=configs/rag.yaml uv run uvicorn src.app.server:app --host 0.0.0.0 --port 9005
+# Cách 2: Qwen3.5-4B qua transformers (cần GPU ≥ 8 GB)
+RAG_CONFIG_PATH=configs/rag_docker_qwen35.yaml uv run uvicorn src.app.server:app --host 0.0.0.0 --port 9005
 ```
 
-Hoặc hỏi trực tiếp bằng CLI:
-```powershell
-uv run python scripts/ask.py --config configs/rag.yaml `
-  --question "Chuẩn 10BASE-T sử dụng loại cáp nào và chiều dài tối đa của mỗi đoạn cáp là bao nhiêu?" `
+Hỏi 1 câu từ dòng lệnh:
+```bash
+uv run python scripts/ask.py --config configs/rag.yaml \
+  --question "Chuẩn 10BASE-T sử dụng loại cáp nào và chiều dài tối đa của mỗi đoạn cáp là bao nhiêu?" \
   --a "Cáp đồng trục mỏng, 185 m" --b "Cáp xoắn cặp, 100 m" --c "Cáp quang, 2000 m" --d "Cáp đồng trục dày, 500 m"
 ```
 
-*(Nếu muốn chạy bằng Docker trên máy cá nhân 8GB kết hợp Ollama host)*:
-```powershell
-docker compose -f docker-compose.yml -f docker-compose.local-ollama.yml up -d --build
+Máy yếu (GPU ~4 GB), chỉ để thử giao diện: `python scripts/dev_ui_demo.py`.
+
+### 5.3. Đánh giá trên GPU Kaggle
+
+Tải bộ kit (code + dữ liệu + chỉ mục) lên Kaggle Dataset, bật GPU T4 và Internet, rồi chạy:
+```bash
+python scripts/eval_option_coverage.py --config configs/rag_kaggle_qwen35.yaml --with-llm --toggle none --think auto \
+  --questions data/eval/calc_figure_hard_39q.jsonl data/eval/multi_topic_20q.jsonl data/eval/benchmark_40q.jsonl \
+  --out data/eval/kaggle_out/speed.json
 ```
+Kết quả in độ chính xác, thời gian trung vị và chậm nhất theo nhóm câu, thời gian từng bước, và 5 câu chậm nhất.
+So sánh bật/tắt một tính năng: `--toggle per_option` hoặc `--toggle fast_lookup`.
+Mở giao diện trên Kaggle: `kaggle/kaggle_serve_ui.py`.
 
----
+### 5.4. Build lại dữ liệu và chỉ mục (tùy chọn)
 
-### Kịch bản 3 — Chạy & test trực tiếp `Qwen/Qwen3.5-4B` trên GPU Kaggle
-
-#### 3A. Chạy benchmark tự động 40 câu không cần mở Notebook (Kaggle CLI)
-```powershell
-.\scripts\run_kaggle_eval.ps1 -Action push
-.\scripts\run_kaggle_eval.ps1 -Action status
-.\scripts\run_kaggle_eval.ps1 -Action pull
-```
-
-#### 3B. Dựng Web UI chạy trên GPU Kaggle & mở link public test bằng trình duyệt
-1. Cập nhật gói kit lên Kaggle Dataset:
-   ```powershell
-   .\scripts\run_kaggle_eval.ps1 -Action stage
-   kaggle datasets version -p .kaggle_stage -m "update"
-   ```
-2. Tạo Notebook Kaggle, bật **Session options → Accelerator: GPU T4 x2 (hoặc P100)** + **Internet: On**, gắn Input Dataset `ai4industry-rag-kit`.
-3. Chạy script khởi động server (`uvicorn src.app.server:app --port 9005` với `configs/rag_docker_qwen35.yaml`) và mở tunnel qua `ssh -p 443 -o StrictHostKeyChecking=no -R0:127.0.0.1:9005 qr@a.pinggy.io` để lấy link HTTPS public.
-
----
-
-### Kịch bản 4 — Tái tạo lại dữ liệu & chỉ mục từ đầu (tùy chọn)
-
-Bộ `data/preprocessed/`, `data/chunked/` và `indices/` đã được build sẵn trong repo. Nếu muốn chạy lại từ đầu:
-```powershell
+`data/preprocessed/`, `data/chunked/` và `indices/` đã có sẵn. Chỉ chạy lại khi sửa dữ liệu nguồn:
+```bash
 uv run python src/preprocessing/preprocess_pages.py
 uv run python src/chunking/build_chunks.py
 uv run python src/chunking/build_structured_kb.py
-uv run python -m src.retrieval.build_index --config configs/rag.yaml
+uv run python -m src.retrieval.build_index --config configs/rag_docker_qwen35.yaml
 ```
 
 ---
 
-## 6. REST API Endpoints (Port `9005`)
+## 6. REST API (cổng 9005)
 
 | Method | Endpoint | Mô tả |
-| :--- | :--- | :--- |
-| `GET` | `/` | Giao diện Web thi đấu 100% offline (có nút **Tự tách A/B/C/D**, 4 câu mẫu, lịch sử phiên) |
-| `GET` | `/health` | Trạng thái hệ thống (`ready`/`loading`/`error`), model LLM, GPU & VRAM, số chunks |
-| `POST` | `/api/jobs` | Tạo job suy luận bất đồng bộ (trả về `{job_id}` ngay `< 10 ms`, chống 504 proxy timeout) |
-| `GET` | `/api/jobs/{job_id}` | Lấy trạng thái (`queued`/`running`/`done`/`error`) và kết quả RAG đầy đủ |
-| `POST` | `/api/ask` | Trả lời đồng bộ 1 câu hỏi (cho script tự động) |
-| `POST` | `/api/batch` | Chấm hàng loạt nhiều câu hỏi theo mảng JSON |
+|---|---|---|
+| `GET` | `/` | Giao diện web: 1 ô nhập đề (nhiều câu), đính kèm ảnh/PDF, chọn chế độ suy luận |
+| `GET` | `/health` | Trạng thái (`loading`/`ready`/`error`), model, GPU |
+| `POST` | `/api/ask_text` | Gửi đề dạng text (+ ảnh/PDF base64), nhận đáp án đồng bộ |
+| `POST` | `/api/submit` | Như trên nhưng gửi dạng form, trả `job_id` cho từng câu |
+| `POST` | `/api/jobs` · `GET` `/api/jobs/{job_id}` | Chạy bất đồng bộ rồi hỏi kết quả (tránh timeout qua proxy) |
+| `POST` | `/api/ask` | Dạng cũ: `{"question", "options", "answer_format"}` |
+| `POST` | `/api/batch` | Nhiều câu dạng cũ trong 1 lần gọi |
 
-Ví dụ payload `POST /api/ask` hoặc `POST /api/jobs`:
-```json
-{
-  "question": "Chuẩn 10BASE-T sử dụng loại cáp nào và chiều dài tối đa của mỗi đoạn cáp là bao nhiêu?",
-  "options": {
-    "A": "Cáp đồng trục mỏng, 185 m",
-    "B": "Cáp xoắn cặp, 100 m",
-    "C": "Cáp quang, 2000 m",
-    "D": "Cáp đồng trục dày, 500 m"
-  },
-  "answer_format": "auto"
-}
+Ví dụ:
+```bash
+curl -X POST http://localhost:9005/api/ask_text -H "Content-Type: application/json" -d '{
+  "text": "Câu 1. (Chọn 1 đáp án) Số trạm tối đa trong một đoạn RS-485 không cần bộ lặp là bao nhiêu?\nA. 16\nB. 32\nC. 64\nD. 126",
+  "answer_format": "auto", "thinking": "auto"}'
 ```
+`results[i]` gồm:
+- `final_answer`: `"B"`, `["A","C"]` hoặc `"Đúng"`/`"Sai"`.
+- `confidence`, `option_probs`, `evidence`, `retrieved_pages`.
+- `answer_mode`: `logprob`, `bit_solver` hoặc `python_match`.
+- `timings_ms` và `stages`.
+
+Chế độ suy luận (`thinking`):
+- `fast`: chỉ chấm xác suất.
+- `auto` (mặc định): chỉ phân tích thêm khi chưa chắc chắn.
+- `think`: luôn phân tích.
+- `deep`: bật thinking của Qwen.
+
+---
+
+## 7. Cấu hình và biến môi trường
+
+| Biến | Tác dụng |
+|---|---|
+| `RAG_CONFIG_PATH` | File cấu hình (mặc định trong Docker: `configs/rag_docker_qwen35.yaml`) |
+| `RAG_WARMUP=1` | Chạy 1 câu khởi động trước khi báo `ready` |
+| `RAG_PER_OPTION=0/1` | Tắt/bật tìm bằng chứng cho từng phương án |
+| `RAG_FAST_LOOKUP=0/1` | Tắt/bật rút gọn ngữ cảnh cho câu tra cứu rõ ràng |
+| `RAG_SCORE_KV_CACHE=0/1` | Tắt/bật tái dùng KV-cache khi chấm nhiều bước |
+| `RAG_CALC_DIRECT=0/1` | Tắt/bật "kết quả Python khớp 1 phương án thì trả lời luôn" |
+| `RAG_DEBUG_PROMPTS=1` | Ghi prompt thật của từng câu vào `logs/prompts/` |
+| `RAG_PROMPTS_HOT_RELOAD=1` | Sửa `configs/prompts.yaml` có hiệu lực ngay ở câu kế tiếp, không nạp lại model |
+
+Các ngưỡng thời gian nằm trong mục `reasoning:` của file cấu hình: `calc_time_budget_seconds`,
+`auto_time_budget_seconds`, `calc_context_tokens`, `calc_code_max_tokens`.
+
+**Sửa prompt:**
+1. Sửa trong [`configs/prompts.yaml`](configs/prompts.yaml). Đầu file có sơ đồ prompt nào dùng ở bước nào.
+2. Chạy `python scripts/check_prompts.py` để kiểm tra tên biến và mục bị thiếu.
+3. Xem prompt đã điền dữ liệu mẫu bằng `--show user.logprob`.
