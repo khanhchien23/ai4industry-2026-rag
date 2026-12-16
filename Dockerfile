@@ -26,27 +26,30 @@ ENV CC=gcc \
     TRITON_CACHE_DIR=/cache/huggingface/triton \
     USE_HUB_KERNELS=NO
 
-# Cài các thư viện RAG, FastAPI, Transformers >=5 (hỗ trợ Qwen3.5-4B) và bitsandbytes (cho GPU <14GB)
+# Cài các thư viện RAG, FastAPI, Transformers 5 (hỗ trợ Qwen3.5-4B) và bitsandbytes (cho GPU <14GB)
+# KHÓA đúng phiên bản đã test end-to-end (build lại không tự kéo bản mới có thay đổi API)
 RUN pip install --no-cache-dir \
-    "transformers>=5.0.0" \
-    "accelerate>=1.0.0" \
-    "sentence-transformers>=3.3.0" \
-    "faiss-cpu>=1.9.0" \
-    "rank-bm25>=0.2.2" \
-    "sentencepiece>=0.2.0" \
-    "protobuf>=4.25.0" \
-    "bitsandbytes>=0.45.0" \
-    "safetensors>=0.4.5" \
-    "pyyaml>=6.0.2" \
-    "pydantic>=2.9.0" \
-    "httpx>=0.27.0" \
-    "tqdm>=4.66.0" \
-    "fastapi>=0.115.0" \
-    "uvicorn[standard]>=0.32.0" \
-    "python-multipart>=0.0.12" \
-    "pymupdf>=1.24.0" \
-    "pillow>=10.0.0" \
-    "jinja2>=3.1.6"
+    "transformers==5.27.1" \
+    "accelerate==1.16.0" \
+    "sentence-transformers==6.3.0" \
+    "faiss-cpu==1.16.1" \
+    "rank-bm25==0.2.2" \
+    "sentencepiece==0.2.3" \
+    "protobuf==7.37.0" \
+    "bitsandbytes==0.51.0" \
+    "safetensors==0.8.0" \
+    "pyyaml==6.0.2" \
+    "pydantic==2.14.4" \
+    "httpx==0.29.0" \
+    "tqdm==4.67.1" \
+    "fastapi==0.168.1" \
+    "uvicorn[standard]==0.57.0" \
+    "python-multipart==0.0.34" \
+    "pymupdf==2.2" \
+    "pillow==11.0.0" \
+    "jinja2==3.1.6" \
+    "huggingface_hub==2.7.0" \
+    "tokenizers==0.23.3"
 
 # Sao chép mã nguồn, cấu hình, dữ liệu đã chunk và bộ chỉ mục FAISS/BM25 đã build sẵn (~10 MB)
 COPY configs/ ./configs/

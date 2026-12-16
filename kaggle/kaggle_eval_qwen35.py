@@ -56,7 +56,7 @@ def install_dependencies() -> None:
     print("[2/3] Kiểm tra GPU & cài thư viện RAG (Transformers >= 5 hỗ trợ cả Qwen3 & Qwen3.5)...", flush=True)
     subprocess.run(["nvidia-smi"], check=False)
     pkgs = [
-        "transformers>=5.0.0",
+        "transformers==5.27.1"  # bản đã test (bản mới hơn có thể đổi API cache),
         "accelerate>=1.0.0",
         "sentence-transformers>=3.3.0",
         "faiss-cpu>=1.9.0",

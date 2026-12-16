@@ -48,7 +48,7 @@ print(f"Đã nạp dự án từ: {src_root} -> {PROJECT_DIR}", flush=True)
 
 print("\n=== [2/4] Cài thư viện RAG + FastAPI + tải cloudflared ===", flush=True)
 pkgs = [
-    "transformers>=5.0.0",
+    "transformers==5.27.1"  # bản đã test (bản mới hơn có thể đổi API cache),
     "accelerate>=1.0.0",
     "sentence-transformers>=3.3.0",
     "faiss-cpu>=1.9.0",

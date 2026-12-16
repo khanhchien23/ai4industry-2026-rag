@@ -556,7 +556,21 @@ class LLMClient:
         """
         import torch
 
+        import inspect
+
         model = self._hf_model
+        # transformers >= 5.2x đổi tên tham số/thuộc tính `past_key_values` -> `cache` (tên cũ sẽ bị bỏ):
+        # dò tên đúng theo phiên bản đang cài để không bị bỏ qua cache một cách âm thầm.
+        cache_kw = "cache" if "cache" in inspect.signature(model.forward).parameters else "past_key_values"
+
+        def _get_cache(o: Any) -> Any:
+            c = getattr(o, "cache", None)
+            if c is None:
+                c = getattr(o, "past_key_values", None)
+            if c is None:
+                raise RuntimeError("Model không trả về KV-cache")
+            return c
+
         assistant_so_far = steps[0][0]
         enc = self._build_hf_inputs(messages, assistant_prefix=assistant_so_far, enable_thinking=False)
         cur_ids = enc["input_ids"]
@@ -564,7 +578,7 @@ class LLMClient:
         results: list[dict[str, float]] = []
         with torch.inference_mode():
             out = model(**enc, use_cache=True, logits_to_keep=1)
-            past = out.past_key_values
+            past = _get_cache(out)
             probs = self._step_probs(out.logits[0, -1].float(), steps[0][1])
             results.append(probs)
             for prefix, candidates in steps[1:]:
@@ -582,14 +596,18 @@ class LLMClient:
                         input_ids=delta,
                         attention_mask=torch.ones_like(new_ids),
                         position_ids=pos.unsqueeze(0),
-                        past_key_values=past,
                         use_cache=True,
                         cache_position=pos,
                         logits_to_keep=1,
+                        **{cache_kw: past},
                     )
                 else:
                     out = model(**new_enc, use_cache=True, logits_to_keep=1)
-                past = out.past_key_values
+                past = _get_cache(out)
+                # Chốt an toàn: cache phải phủ đúng toàn bộ chuỗi, nếu không (cache bị bỏ qua) -> báo lỗi
+                # để score_choices quay về cách chấm đầy đủ thay vì cho xác suất sai.
+                if hasattr(past, "get_seq_length") and int(past.get_seq_length()) != int(new_ids.shape[1]):
+                    raise RuntimeError(f"KV-cache lệch độ dài ({past.get_seq_length()} != {new_ids.shape[1]})")
                 cur_ids = new_ids
                 probs = self._step_probs(out.logits[0, -1].float(), candidates)
                 results.append(probs)
